@@ -27,6 +27,7 @@ import {
 import { getGetThumbnailSrc, ThumbnailContext } from './retrieveThumbnail';
 import { getRenderedURL } from './retrieveRendered';
 import retrieveBulkData from './retrieveBulkData';
+import { frameNumbersToLoad } from '../utils/frameNumbersToLoad';
 
 const { DicomMetaDictionary, DicomDict } = dcmjs.data;
 
@@ -745,10 +746,12 @@ function createDicomWebApi(dicomWebConfig: DicomWebConfig, servicesManager) {
         const NumberOfFrames = instance.NumberOfFrames;
 
         if (NumberOfFrames > 1) {
-          for (let frame = 1; frame <= NumberOfFrames; frame++) {
+          // Frame numbers are 1-based. nmFrameNumbers subsets one NM instance.
+          const frames = frameNumbersToLoad(NumberOfFrames, displaySet.nmFrameNumbers);
+          for (let i = 0; i < frames.length; i++) {
             const imageId = this.getImageIdsForInstance({
               instance,
-              frame,
+              frame: frames[i],
             });
             imageIds.push(imageId);
           }

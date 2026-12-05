@@ -5,6 +5,7 @@ import qs from 'query-string';
 import getImageId from '../DicomWebDataSource/utils/getImageId';
 import getDirectURL from '../utils/getDirectURL';
 import { resolveConfigFetchPolicy, fetchConfigJson } from '../utils/secureConfigFetch';
+import { frameNumbersToLoad } from '../utils/frameNumbersToLoad';
 
 const metadataProvider = OHIF.classes.MetadataProvider;
 
@@ -286,14 +287,18 @@ function createDicomJSONApi(dicomJsonConfig, servicesManager) {
       displaySet.images.forEach(instance => {
         const NumberOfFrames = instance.NumberOfFrames || 1;
         const instances = instanceMap.get(instance.SOPInstanceUID) || [instance];
-        for (let i = 0; i < NumberOfFrames; i++) {
+        // This data source has always passed a 0-based frame index. The helper
+        // returns 1-based DICOM frame numbers, so subtract 1 here only.
+        const frames = frameNumbersToLoad(NumberOfFrames, displaySet.nmFrameNumbers);
+        frames.forEach(frameNumber => {
+          const index = frameNumber - 1;
           const imageId = getImageId({
-            instance: instances[Math.min(i, instances.length - 1)],
-            frame: NumberOfFrames > 1 ? i : undefined,
+            instance: instances[Math.min(index, instances.length - 1)],
+            frame: NumberOfFrames > 1 ? index : undefined,
             config: dicomJsonConfig,
           });
           imageIds.push(imageId);
-        }
+        });
       });
 
       return imageIds;
