@@ -1003,6 +1003,18 @@ importers:
         specifier: 5.10.0
         version: 5.10.0
 
+  extensions/nm:
+    dependencies:
+      '@babel/runtime':
+        specifier: 7.29.7
+        version: 7.29.7
+      '@ohif/core':
+        specifier: workspace:*
+        version: link:../../platform/core
+      '@ohif/extension-default':
+        specifier: workspace:*
+        version: link:../default
+
   extensions/test-extension:
     dependencies:
       '@babel/runtime':
@@ -1340,6 +1352,42 @@ importers:
       webpack-merge:
         specifier: 5.10.0
         version: 5.10.0
+
+  modes/nm:
+    dependencies:
+      '@babel/runtime':
+        specifier: 7.29.7
+        version: 7.29.7
+      '@ohif/core':
+        specifier: workspace:*
+        version: link:../../platform/core
+      '@ohif/extension-cornerstone':
+        specifier: workspace:*
+        version: link:../../extensions/cornerstone
+      '@ohif/extension-cornerstone-dicom-rt':
+        specifier: workspace:*
+        version: link:../../extensions/cornerstone-dicom-rt
+      '@ohif/extension-cornerstone-dicom-seg':
+        specifier: workspace:*
+        version: link:../../extensions/cornerstone-dicom-seg
+      '@ohif/extension-cornerstone-dicom-sr':
+        specifier: workspace:*
+        version: link:../../extensions/cornerstone-dicom-sr
+      '@ohif/extension-default':
+        specifier: workspace:*
+        version: link:../../extensions/default
+      '@ohif/extension-dicom-pdf':
+        specifier: workspace:*
+        version: link:../../extensions/dicom-pdf
+      '@ohif/extension-dicom-video':
+        specifier: workspace:*
+        version: link:../../extensions/dicom-video
+      '@ohif/extension-nm':
+        specifier: workspace:*
+        version: link:../../extensions/nm
+      '@ohif/mode-basic':
+        specifier: workspace:*
+        version: link:../basic
 
   modes/preclinical-4d:
     dependencies:
