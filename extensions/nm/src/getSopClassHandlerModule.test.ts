@@ -1,0 +1,100 @@
+jest.mock('@ohif/extension-default/src/displaySetSplitting/makeImageSetDisplaySet', () => ({
+  makeImageSetDisplaySet: jest.fn(instances => ({
+    instances,
+    images: instances,
+    setAttributes(attributes) {
+      Object.assign(this, attributes);
+    },
+  })),
+}));
+
+import { makeImageSetDisplaySet } from '@ohif/extension-default/src/displaySetSplitting/makeImageSetDisplaySet';
+import getSopClassHandlerModule from './getSopClassHandlerModule';
+import { SOPClassHandlerId } from './id';
+import { NM_IMAGE_STORAGE_SOP_CLASS_UID } from './nmFrameIndex';
+
+const mockedFactory = makeImageSetDisplaySet as jest.Mock;
+
+function nmInstance(overrides: Record<string, unknown> = {}) {
+  return {
+    SOPClassUID: NM_IMAGE_STORAGE_SOP_CLASS_UID,
+    SOPInstanceUID: 'nm-1',
+    Modality: 'NM',
+    SeriesDescription: 'Bone',
+    NumberOfFrames: 4,
+    ImageType: ['ORIGINAL', 'PRIMARY', 'STATIC'],
+    FrameIncrementPointer: ['00540010', '00540020'],
+    EnergyWindowVector: [1, 1, 2, 2],
+    DetectorVector: [1, 2, 1, 2],
+    EnergyWindowInformationSequence: [
+      { EnergyWindowName: 'Tc-99m' },
+      { EnergyWindowName: 'Scatter' },
+    ],
+    DetectorInformationSequence: [
+      { ViewCodeSequence: [{ CodeMeaning: 'Anterior' }] },
+      { ViewCodeSequence: [{ CodeMeaning: 'Posterior' }] },
+    ],
+    ...overrides,
+  };
+}
+
+describe('NM SOP class handler', () => {
+  beforeEach(() => {
+    mockedFactory.mockClear();
+  });
+
+  function handler() {
+    return getSopClassHandlerModule({})[0];
+  }
+
+  it('splits one multi-frame instance and stamps the NM handler id', () => {
+    const instance = nmInstance();
+    const displaySets = handler().getDisplaySetsFromSeries([instance]);
+
+    expect(displaySets).toHaveLength(5);
+    expect(
+      displaySets.every(displaySet => displaySet.SOPClassHandlerId === SOPClassHandlerId)
+    ).toBe(true);
+    expect(displaySets.every(displaySet => displaySet.isReconstructable === false)).toBe(true);
+    expect(displaySets.slice(0, 4).map(displaySet => displaySet.nmFrameNumbers)).toEqual([
+      [1],
+      [2],
+      [3],
+      [4],
+    ]);
+    expect(displaySets[0].SeriesDescription).toBe('Bone · Tc-99m · Anterior');
+    expect(displaySets[0].numImageFrames).toBe(1);
+    expect(displaySets[4].SeriesDescription).toBe('Bone · All frames');
+    expect(displaySets[4].nmFrameNumbers).toBeUndefined();
+    expect(displaySets[4].numImageFrames).toBe(4);
+    expect(displaySets.map(displaySet => displaySet.instances)).toEqual([
+      [instance],
+      [instance],
+      [instance],
+      [instance],
+      [instance],
+    ]);
+    expect(mockedFactory).toHaveBeenCalledWith([instance], {}, { isReconstructable: false });
+  });
+
+  it('keeps single-frame NM instances as one display set', () => {
+    const first = nmInstance({ SOPInstanceUID: 'a', NumberOfFrames: 1 });
+    const second = nmInstance({ SOPInstanceUID: 'b', NumberOfFrames: 1 });
+    const displaySets = handler().getDisplaySetsFromSeries([first, second]);
+
+    expect(displaySets).toHaveLength(1);
+    expect(displaySets[0].nmFrameNumbers).toBeUndefined();
+    expect(displaySets[0].SOPClassHandlerId).toBe(SOPClassHandlerId);
+    expect(displaySets[0].instances).toEqual([first, second]);
+  });
+
+  it('does not claim instances of another SOP class', () => {
+    const ct = {
+      SOPClassUID: '1.2.840.10008.5.1.4.1.1.2',
+      SOPInstanceUID: 'ct',
+      NumberOfFrames: 1,
+    };
+    expect(handler().getDisplaySetsFromSeries([ct])).toEqual([]);
+    expect(handler().sopClassUids).toEqual([NM_IMAGE_STORAGE_SOP_CLASS_UID]);
+  });
+});
