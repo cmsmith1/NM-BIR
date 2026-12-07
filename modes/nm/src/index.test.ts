@@ -29,7 +29,9 @@ describe('Nuclear Medicine mode', () => {
   it('puts the colormap buttons on the primary toolbar and keeps viewport sections', () => {
     const buttonIds = modeInstance.toolbarButtons.map(button => button.id).filter(Boolean);
     expect(buttonIds).toEqual(['nmGrayscale', 'nmHotIron', 'nmInvert', 'nmColorbar']);
-    expect(modeInstance.toolbarSections[1].primary[0]).toBe('nmGrayscale');
+    expect(modeInstance.toolbarSections[1].primary).toEqual(
+      expect.arrayContaining(['nmGrayscale', 'Cine'])
+    );
     expect(modeInstance.toolbarSections[0]).toEqual({ $reference: 'cornerstone.toolbarSections' });
   });
 });

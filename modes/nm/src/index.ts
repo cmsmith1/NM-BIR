@@ -1,6 +1,8 @@
 import { id } from './id';
+import { bindNmCineSync } from '@ohif/extension-nm/src/bindNmCineSync';
 import {
   initToolGroups,
+  onModeEnter as enterBasicMode,
   basicLayout,
   basicRoute,
   extensionDependencies as basicDependencies,
@@ -24,6 +26,7 @@ const NM_PRIMARY = [
   'nmHotIron',
   'nmInvert',
   'nmColorbar',
+  'Cine',
   'MeasurementTools',
   'Zoom',
   'Pan',
@@ -77,6 +80,15 @@ const nmRoute = {
   layoutInstance: nmLayout,
 };
 
+/**
+ * Basic mode enter sets up tools and the toolbar. Cine sync is subscribed
+ * after that and removed by the shared exit hook.
+ */
+export function onModeEnter(props) {
+  enterBasicMode.call(this, props);
+  this._unsubscriptions.push(bindNmCineSync(props.servicesManager));
+}
+
 export const modeInstance = {
   ...basicModeInstance,
   id,
@@ -102,6 +114,7 @@ export const modeInstance = {
   ],
   toolbarSections: [{ $reference: 'cornerstone.toolbarSections' }, { primary: NM_PRIMARY }],
   initToolGroups,
+  onModeEnter,
 };
 
 const mode = {
