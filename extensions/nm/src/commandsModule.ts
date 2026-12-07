@@ -1,8 +1,12 @@
 /**
- * NM colormap commands. They call the cornerstone commands in the
- * CORNERSTONE context. Grayscale and hot_iron are colormaps Cornerstone
- * already registers.
+ * NM display commands. Colormap and invert call the cornerstone commands.
+ * Upper and lower levels are applied as a voiRange on the stack viewport.
+ * Grayscale, hot_iron, red_hot, and perfusion are colormaps OHIF already registers.
  */
+import { SOPClassHandlerId } from './id';
+import { isGrayscaleColormap, NM_COLORMAPS_CUSTOMIZATION, nmColormapList } from './nmColormaps';
+import { isUsableNmWindow, planNmWindowTargets } from './nmWindow';
+
 function colorbarOptions(customizationService) {
   const properties = customizationService.getCustomization('cornerstone.colorbar') || {};
   const position = properties.colorbarContainerPosition || 'bottom';
@@ -24,8 +28,24 @@ function colorbarOptions(customizationService) {
   };
 }
 
+function colormapNameOf(viewport): string | undefined {
+  const colormap = viewport?.getProperties?.()?.colormap;
+  if (!colormap) {
+    return undefined;
+  }
+  if (typeof colormap === 'string') {
+    return colormap;
+  }
+  return typeof colormap.name === 'string' ? colormap.name : undefined;
+}
+
 export default function getCommandsModule({ servicesManager, commandsManager }) {
-  const { viewportGridService, customizationService } = servicesManager.services;
+  const {
+    viewportGridService,
+    customizationService,
+    displaySetService,
+    cornerstoneViewportService,
+  } = servicesManager.services;
 
   const activeViewport = () => {
     const viewportId = viewportGridService.getActiveViewportId();
@@ -37,10 +57,35 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
     return { viewportId, displaySetInstanceUIDs };
   };
 
+  const nmViewports = () => {
+    const viewports = viewportGridService.getState?.().viewports;
+    if (!viewports?.values) {
+      return [];
+    }
+    const listed = [];
+    for (const viewport of viewports.values()) {
+      const displaySetUID = viewport.displaySetInstanceUIDs?.[0];
+      const displaySet = displaySetUID
+        ? displaySetService?.getDisplaySetByUID(displaySetUID)
+        : undefined;
+      listed.push({
+        viewportId: viewport.viewportId,
+        nm: displaySet?.SOPClassHandlerId === SOPClassHandlerId,
+      });
+    }
+    return listed;
+  };
+
   const actions = {
     setNmColormap: ({ colormapName }) => {
       const viewport = activeViewport();
       if (!viewport) {
+        return;
+      }
+      const allowed = nmColormapList(
+        customizationService.getCustomization(NM_COLORMAPS_CUSTOMIZATION)
+      ).some(colormap => colormap.name === colormapName);
+      if (!allowed) {
         return;
       }
       commandsManager.run({
@@ -52,6 +97,23 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
           colormap: { name: colormapName },
           immediate: true,
         },
+      });
+    },
+    /**
+     * Invert is required for grayscale and not for a pseudocolor LUT.
+     */
+    invertNmViewport: () => {
+      const viewport = activeViewport();
+      if (!viewport || !cornerstoneViewportService) {
+        return;
+      }
+      const rendered = cornerstoneViewportService.getCornerstoneViewport(viewport.viewportId);
+      if (!isGrayscaleColormap(colormapNameOf(rendered))) {
+        return;
+      }
+      commandsManager.run({
+        commandName: 'invertViewport',
+        context: 'CORNERSTONE',
       });
     },
     toggleNmColorbar: () => {
@@ -73,6 +135,27 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
         },
       });
     },
+    /**
+     * `group` false changes the active viewport. `group` true copies the same
+     * lower and upper onto every NM viewport. This is not the cardiac
+     * proportional scale.
+     */
+    setNmWindow: ({ lower, upper, group = false }) => {
+      const window = { lower: Number(lower), upper: Number(upper) };
+      if (!isUsableNmWindow(window) || !cornerstoneViewportService) {
+        return;
+      }
+      const activeViewportId = viewportGridService.getActiveViewportId();
+      const targets = planNmWindowTargets(Boolean(group), activeViewportId, nmViewports());
+      for (const viewportId of targets) {
+        const viewport = cornerstoneViewportService.getCornerstoneViewport(viewportId);
+        if (!viewport?.setProperties) {
+          continue;
+        }
+        viewport.setProperties({ voiRange: { lower: window.lower, upper: window.upper } });
+        viewport.render?.();
+      }
+    },
   };
 
   return {
@@ -81,8 +164,14 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
       setNmColormap: {
         commandFn: actions.setNmColormap,
       },
+      invertNmViewport: {
+        commandFn: actions.invertNmViewport,
+      },
       toggleNmColorbar: {
         commandFn: actions.toggleNmColorbar,
+      },
+      setNmWindow: {
+        commandFn: actions.setNmWindow,
       },
     },
     defaultContext: 'CORNERSTONE',

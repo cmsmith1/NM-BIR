@@ -1,6 +1,8 @@
 import getCommandsModule from './commandsModule';
+import getCustomizationModule from './getCustomizationModule';
 import getHangingProtocolModule from './getHangingProtocolModule';
 import getSopClassHandlerModule from './getSopClassHandlerModule';
+import getToolbarModule from './getToolbarModule';
 import { id } from './id';
 
 const nmExtension = {
@@ -8,6 +10,8 @@ const nmExtension = {
   getSopClassHandlerModule,
   getHangingProtocolModule,
   getCommandsModule,
+  getCustomizationModule,
+  getToolbarModule,
 };
 
 export default nmExtension;

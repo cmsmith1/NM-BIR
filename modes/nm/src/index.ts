@@ -22,8 +22,8 @@ const NM_SOP_CLASS_HANDLER = '@ohif/extension-nm.sopClassHandlerModule.nm';
  * so the color bar container in `viewportActionMenu.bottomMiddle` is mounted.
  */
 const NM_PRIMARY = [
-  'nmGrayscale',
-  'nmHotIron',
+  'nmWindow',
+  'nmColormaps',
   'nmInvert',
   'nmColorbar',
   'Cine',
@@ -101,15 +101,27 @@ export const modeInstance = {
   modeModalities: ['NM'],
   toolbarButtons: [
     { $reference: 'cornerstone.toolbarButtons' },
-    nmButton('nmGrayscale', 'tool-window-level', 'Grayscale', {
-      commandName: 'setNmColormap',
-      commandOptions: { colormapName: 'Grayscale' },
+    {
+      id: 'nmWindow',
+      uiType: 'nm.windowMenu',
+      props: {
+        icon: 'tool-window-level',
+        label: 'Upper / Lower',
+        tooltip: 'Upper and lower window levels',
+      },
+    },
+    {
+      id: 'nmColormaps',
+      uiType: 'nm.colormapMenu',
+      props: {
+        icon: 'icon-color-lut',
+        label: 'Color Map',
+        tooltip: 'Nuclear Medicine color maps',
+      },
+    },
+    nmButton('nmInvert', 'tool-invert', 'Invert', {
+      commandName: 'invertNmViewport',
     }),
-    nmButton('nmHotIron', 'icon-color-lut', 'Hot Iron', {
-      commandName: 'setNmColormap',
-      commandOptions: { colormapName: 'hot_iron' },
-    }),
-    nmButton('nmInvert', 'tool-invert', 'Invert', 'invertViewport'),
     nmButton('nmColorbar', 'tool-fusion-color', 'Color Bar', 'toggleNmColorbar'),
   ],
   toolbarSections: [{ $reference: 'cornerstone.toolbarSections' }, { primary: NM_PRIMARY }],
