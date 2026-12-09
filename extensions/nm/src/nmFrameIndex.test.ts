@@ -160,6 +160,39 @@ describe('planNmFramesets', () => {
     expect(plans[0].label).toBe('Photopeak · Detector 1');
   });
 
+  it('pairs whole-body view codes and leaves a detector number unpaired', () => {
+    const plans = planNmFramesets({
+      SeriesDescription: 'Bone',
+      NumberOfFrames: 3,
+      Rows: 1024,
+      Columns: 256,
+      ImageType: ['ORIGINAL', 'PRIMARY', 'WHOLE BODY'],
+      EnergyWindowVector: [1, 1, 1],
+      DetectorVector: [2, 1, 3],
+      EnergyWindowInformationSequence: [{ EnergyWindowName: 'Tc-99m' }],
+      DetectorInformationSequence: [
+        { ViewCodeSequence: [{ CodeMeaning: 'Anterior' }] },
+        { ViewCodeSequence: [{ CodeMeaning: 'Posterior' }] },
+        {},
+      ],
+    });
+
+    expect(plans.map(plan => plan.label)).toEqual([
+      'Bone · Tc-99m · Posterior',
+      'Bone · Tc-99m · Anterior',
+      'Bone · Tc-99m · Detector 3',
+      'Bone · All frames',
+    ]);
+    expect(plans.map(plan => plan.wholeBodySide)).toEqual([
+      'posterior',
+      'anterior',
+      undefined,
+      undefined,
+    ]);
+    expect(plans[0]).toMatchObject({ imageType: 'WHOLE BODY', columns: 256, rows: 1024 });
+    expect(plans[2].viewCode).toBeUndefined();
+  });
+
   it('labels a missing image type instead of guessing a split', () => {
     const plans = planNmFramesets({
       SeriesDescription: 'Unknown',

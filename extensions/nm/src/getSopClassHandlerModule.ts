@@ -26,6 +26,21 @@ function displaySetForPlan(instance, plan) {
   if (plan.frameNumbers) {
     attributes.nmFrameNumbers = plan.frameNumbers;
   }
+  if (plan.imageType) {
+    attributes.nmImageType = plan.imageType;
+  }
+  if (plan.viewCode) {
+    attributes.nmViewCode = plan.viewCode;
+  }
+  if (plan.wholeBodySide) {
+    attributes.nmWholeBodySide = plan.wholeBodySide;
+  }
+  if (plan.columns) {
+    attributes.nmColumns = plan.columns;
+  }
+  if (plan.rows) {
+    attributes.nmRows = plan.rows;
+  }
   displaySet.setAttributes(attributes);
   return displaySet;
 }

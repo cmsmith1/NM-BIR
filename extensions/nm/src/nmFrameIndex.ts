@@ -11,6 +11,8 @@
  * (0054,0100) is not a split key.
  */
 
+import { nmWholeBodySide, type NmWholeBodySide } from './nmWholeBody';
+
 export const NM_IMAGE_STORAGE_SOP_CLASS_UID = '1.2.840.10008.5.1.4.1.1.20';
 
 const ENERGY = '00540010';
@@ -45,6 +47,13 @@ export type NmFramesetPlan = {
   label: string;
   allFrames: boolean;
   warning?: NmVectorWarning;
+  imageType?: string;
+  /** View Code Sequence CodeMeaning for this frameset's detector, when present. */
+  viewCode?: string;
+  /** Set only for a WHOLE BODY frameset whose view code is anterior or posterior. */
+  wholeBodySide?: NmWholeBodySide;
+  columns?: number;
+  rows?: number;
 };
 
 type Instance = Record<string, unknown>;
@@ -158,10 +167,22 @@ function energyLabel(instance: Instance, value: number): string {
   return `Energy ${value}`;
 }
 
-function detectorLabel(instance: Instance, value: number): string {
+function detectorViewCode(instance: Instance, value: number): string | undefined {
   const item = sequenceItem(instance.DetectorInformationSequence, value);
-  const meaning = codeMeaning(item?.ViewCodeSequence);
-  return meaning ?? `Detector ${value}`;
+  return codeMeaning(item?.ViewCodeSequence);
+}
+
+function detectorLabel(instance: Instance, value: number): string {
+  return detectorViewCode(instance, value) ?? `Detector ${value}`;
+}
+
+function matrixOf(instance: Instance): { columns?: number; rows?: number } {
+  const columns = Number(instance.Columns);
+  const rows = Number(instance.Rows);
+  return {
+    columns: Number.isFinite(columns) && columns > 0 ? columns : undefined,
+    rows: Number.isFinite(rows) && rows > 0 ? rows : undefined,
+  };
 }
 
 function phaseLabel(instance: Instance, value: number): string {
@@ -253,15 +274,26 @@ export function planNmFramesets(instance: Instance): NmFramesetPlan[] {
     group.frameNumbers.push(index + 1);
   }
 
+  const matrix = matrixOf(instance);
   // Map insertion order is the order each frameset’s first frame is stored.
-  const framesets: NmFramesetPlan[] = Array.from(groups.values()).map(group => ({
-    frameNumbers: group.frameNumbers,
-    label: withSeries(
-      seriesDescription,
-      splitTags.map((tag, index) => partLabel(instance, tag, group.key[index])).join(' · ')
-    ),
-    allFrames: false,
-  }));
+  const framesets: NmFramesetPlan[] = Array.from(groups.values()).map(group => {
+    const detectorIndex = splitTags.indexOf(DETECTOR);
+    const detectorNumber = detectorIndex >= 0 ? group.key[detectorIndex] : undefined;
+    const viewCode =
+      detectorNumber == null ? undefined : detectorViewCode(instance, detectorNumber);
+    return {
+      frameNumbers: group.frameNumbers,
+      label: withSeries(
+        seriesDescription,
+        splitTags.map((tag, index) => partLabel(instance, tag, group.key[index])).join(' · ')
+      ),
+      allFrames: false,
+      imageType,
+      viewCode,
+      wholeBodySide: imageType === 'WHOLE BODY' ? nmWholeBodySide(viewCode) : undefined,
+      ...matrix,
+    };
+  });
 
   if (framesets.length > 1) {
     framesets.push({

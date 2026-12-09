@@ -2,10 +2,42 @@
  * Stack layout for NM framesets. The NM mode activates this protocol by id `nm`.
  * The module name passed to addProtocol must be the same id.
  *
- * The first enabled stage wins. Two or more framesets open side by side.
- * One frameset stays 1-up. Cine index sync is applied after the viewports
- * exist, and only when the frame counts match.
+ * The first enabled stage wins. A whole-body anterior/posterior pair opens
+ * in two tall viewports. Otherwise two framesets open side by side, and one
+ * frameset stays 1-up. Cine index sync is applied after the viewports exist,
+ * and only when the frame counts match.
  */
+function wholeBodySelector(side: 'anterior' | 'posterior') {
+  return {
+    seriesMatchingRules: [
+      {
+        weight: 10,
+        attribute: 'Modality',
+        constraint: {
+          equals: 'NM',
+        },
+        required: true,
+      },
+      {
+        weight: 10,
+        attribute: 'nmImageType',
+        constraint: {
+          equals: 'WHOLE BODY',
+        },
+        required: true,
+      },
+      {
+        weight: 10,
+        attribute: 'nmWholeBodySide',
+        constraint: {
+          equals: side,
+        },
+        required: true,
+      },
+    ],
+  };
+}
+
 function stackViewport() {
   return {
     viewportType: 'stack',
@@ -41,6 +73,8 @@ const nmProtocol = {
         },
       ],
     },
+    nmAnterior: wholeBodySelector('anterior'),
+    nmPosterior: wholeBodySelector('posterior'),
   },
   defaultViewport: {
     viewportOptions: stackViewport(),
@@ -52,6 +86,38 @@ const nmProtocol = {
     ],
   },
   stages: [
+    {
+      id: 'nm-whole-body',
+      name: 'NM whole body',
+      stageActivation: {
+        enabled: {
+          displaySetSelectorsMatched: ['nmAnterior', 'nmPosterior'],
+        },
+      },
+      viewportStructure: {
+        layoutType: 'grid',
+        properties: {
+          rows: 1,
+          columns: 2,
+          // Distinct position ids. x*columns would otherwise round both
+          // narrow columns onto the same grid cell.
+          layoutOptions: [
+            { x: 0.34, y: 0, width: 0.16, height: 1, positionId: 'nm-anterior' },
+            { x: 0.5, y: 0, width: 0.16, height: 1, positionId: 'nm-posterior' },
+          ],
+        },
+      },
+      viewports: [
+        {
+          viewportOptions: stackViewport(),
+          displaySets: [{ id: 'nmAnterior' }],
+        },
+        {
+          viewportOptions: stackViewport(),
+          displaySets: [{ id: 'nmPosterior' }],
+        },
+      ],
+    },
     {
       id: 'nm-1x2',
       name: 'NM two framesets',
