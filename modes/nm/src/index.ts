@@ -1,5 +1,6 @@
 import { id } from './id';
 import { bindNmCineSync } from '@ohif/extension-nm/src/bindNmCineSync';
+import { bindNmWholeBodyLayout } from '@ohif/extension-nm/src/bindNmWholeBodyLayout';
 import {
   initToolGroups,
   onModeEnter as enterBasicMode,
@@ -87,6 +88,7 @@ const nmRoute = {
 export function onModeEnter(props) {
   enterBasicMode.call(this, props);
   this._unsubscriptions.push(bindNmCineSync(props.servicesManager));
+  this._unsubscriptions.push(bindNmWholeBodyLayout(props.servicesManager));
 }
 
 export const modeInstance = {
