@@ -6,8 +6,7 @@ function gridElement(): HTMLElement | undefined {
   if (typeof document === 'undefined') {
     return undefined;
   }
-  const pane = document.querySelector('[data-cy="viewport-pane"]');
-  const grid = pane?.parentElement?.parentElement;
+  const grid = document.querySelector('[data-cy="viewport-grid"]');
   return grid instanceof HTMLElement ? grid : undefined;
 }
 
@@ -81,6 +80,9 @@ export function bindNmWholeBodyLayout(servicesManager) {
   let observer: ResizeObserver | undefined;
   let observed: HTMLElement | undefined;
 
+  // ViewportGridService.getState is replaced in a React effect, after paint.
+  // A layout event can run before that, still seeing the default viewport.
+  // Two animation frames land after that effect.
   const apply = () => {
     const grid = gridElement();
     if (grid && grid !== observed && typeof ResizeObserver !== 'undefined') {
@@ -91,18 +93,36 @@ export function bindNmWholeBodyLayout(servicesManager) {
     }
     applyNmWholeBodyLayout(services);
   };
+  const schedule = (attempt = 0) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const { viewports } = services.viewportGridService.getState();
+        const onlyDefault =
+          viewports.size === 1 && [...viewports.values()][0]?.viewportId === 'default';
+        if (onlyDefault && attempt < 8) {
+          schedule(attempt + 1);
+          return;
+        }
+        apply();
+      });
+    });
+  };
 
   const subscriptions = [
     services.viewportGridService.subscribe(
       services.viewportGridService.EVENTS.VIEWPORTS_READY,
-      apply
+      schedule
     ),
     services.viewportGridService.subscribe(
       services.viewportGridService.EVENTS.LAYOUT_CHANGED,
-      apply
+      schedule
+    ),
+    services.hangingProtocolService.subscribe(
+      services.hangingProtocolService.EVENTS.PROTOCOL_CHANGED,
+      schedule
     ),
   ];
-  apply();
+  schedule();
 
   return () => {
     observer?.disconnect();
