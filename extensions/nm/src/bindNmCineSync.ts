@@ -39,7 +39,7 @@ export function applyNmCineSync(services) {
     const displaySet = displaySetUID
       ? displaySetService.getDisplaySetByUID(displaySetUID)
       : undefined;
-    if (displaySet?.SOPClassHandlerId !== SOPClassHandlerId) {
+    if (displaySet?.SOPClassHandlerId !== SOPClassHandlerId || displaySet.isReconstructable) {
       continue;
     }
     shown.push({
