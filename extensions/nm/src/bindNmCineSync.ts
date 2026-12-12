@@ -45,6 +45,7 @@ export function applyNmCineSync(services) {
     shown.push({
       viewportId: viewport.viewportId,
       frameCount: Number(displaySet.numImageFrames),
+      displaySetInstanceUID: displaySetUID,
       renderingEngineId,
     });
   }

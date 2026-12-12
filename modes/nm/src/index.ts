@@ -1,5 +1,6 @@
 import { id } from './id';
 import { bindNmCineSync } from '@ohif/extension-nm/src/bindNmCineSync';
+import { bindNmGridDisplay } from '@ohif/extension-nm/src/bindNmGridDisplay';
 import { bindNmWholeBodyLayout } from '@ohif/extension-nm/src/bindNmWholeBodyLayout';
 import {
   initToolGroups,
@@ -27,6 +28,8 @@ const NM_PRIMARY = [
   'nmColormaps',
   'nmInvert',
   'nmColorbar',
+  'nmGridPagePrevious',
+  'nmGridPageNext',
   'Cine',
   'MeasurementTools',
   'Zoom',
@@ -82,13 +85,14 @@ const nmRoute = {
 };
 
 /**
- * Basic mode enter sets up tools and the toolbar. Cine sync is subscribed
- * after that and removed by the shared exit hook.
+ * Basic mode enter sets up tools and the toolbar. Cine sync and grid display
+ * are subscribed after that and removed by the shared exit hook.
  */
 export function onModeEnter(props) {
   enterBasicMode.call(this, props);
   this._unsubscriptions.push(bindNmCineSync(props.servicesManager));
   this._unsubscriptions.push(bindNmWholeBodyLayout(props.servicesManager));
+  this._unsubscriptions.push(bindNmGridDisplay(props.servicesManager, props.commandsManager));
 }
 
 export const modeInstance = {
@@ -125,6 +129,12 @@ export const modeInstance = {
       commandName: 'invertNmViewport',
     }),
     nmButton('nmColorbar', 'tool-fusion-color', 'Color Bar', 'toggleNmColorbar'),
+    nmButton('nmGridPagePrevious', 'prev-arrow', 'Grid page previous', {
+      commandName: 'nmGridPagePrevious',
+    }),
+    nmButton('nmGridPageNext', 'next-arrow', 'Grid page next', {
+      commandName: 'nmGridPageNext',
+    }),
   ],
   toolbarSections: [{ $reference: 'cornerstone.toolbarSections' }, { primary: NM_PRIMARY }],
   initToolGroups,
