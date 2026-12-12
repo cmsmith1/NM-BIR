@@ -26,14 +26,21 @@ describe('Nuclear Medicine mode', () => {
     );
   });
 
-  it('puts the colormap buttons on the primary toolbar and keeps viewport sections', () => {
+  it('puts the colormap and grid page buttons on the primary toolbar and keeps viewport sections', () => {
     const buttonIds = modeInstance.toolbarButtons.map(button => button.id).filter(Boolean);
-    expect(buttonIds).toEqual(['nmWindow', 'nmColormaps', 'nmInvert', 'nmColorbar']);
+    expect(buttonIds).toEqual([
+      'nmWindow',
+      'nmColormaps',
+      'nmInvert',
+      'nmColorbar',
+      'nmGridPagePrevious',
+      'nmGridPageNext',
+    ]);
     expect(modeInstance.toolbarButtons.find(button => button.id === 'nmWindow').uiType).toBe(
       'nm.windowMenu'
     );
     expect(modeInstance.toolbarSections[1].primary).toEqual(
-      expect.arrayContaining(['nmWindow', 'Cine'])
+      expect.arrayContaining(['nmWindow', 'nmGridPageNext', 'Cine'])
     );
     expect(modeInstance.toolbarSections[0]).toEqual({ $reference: 'cornerstone.toolbarSections' });
   });

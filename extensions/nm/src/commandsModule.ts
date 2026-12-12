@@ -3,6 +3,7 @@
  * Upper and lower levels are applied as a voiRange on the stack viewport.
  * Grayscale, hot_iron, red_hot, and perfusion are colormaps OHIF already registers.
  */
+import { pageNmGridDisplay } from './bindNmGridDisplay';
 import { SOPClassHandlerId } from './id';
 import { isGrayscaleColormap, NM_COLORMAPS_CUSTOMIZATION, nmColormapList } from './nmColormaps';
 import { isUsableNmWindow, planNmWindowTargets } from './nmWindow';
@@ -156,6 +157,14 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
         viewport.render?.();
       }
     },
+    /** Next page of Grid Display tiles for the active multi-frame frameset. */
+    nmGridPageNext: () => {
+      void pageNmGridDisplay(servicesManager.services, commandsManager, 1);
+    },
+    /** Previous page of Grid Display tiles. */
+    nmGridPagePrevious: () => {
+      void pageNmGridDisplay(servicesManager.services, commandsManager, -1);
+    },
   };
 
   return {
@@ -172,6 +181,12 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
       },
       setNmWindow: {
         commandFn: actions.setNmWindow,
+      },
+      nmGridPageNext: {
+        commandFn: actions.nmGridPageNext,
+      },
+      nmGridPagePrevious: {
+        commandFn: actions.nmGridPagePrevious,
       },
     },
     defaultContext: 'CORNERSTONE',

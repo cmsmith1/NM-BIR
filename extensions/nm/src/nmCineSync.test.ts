@@ -35,6 +35,17 @@ describe('planNmCineSync', () => {
     expect(assignments.get('a')).toBeNull();
     expect(assignments.get('b')).toBeNull();
   });
+
+  it('does not sync Grid Display tiles of the same frameset', () => {
+    const assignments = planNmCineSync([
+      { viewportId: 't0', frameCount: 32, displaySetInstanceUID: 'same' },
+      { viewportId: 't1', frameCount: 32, displaySetInstanceUID: 'same' },
+      { viewportId: 't2', frameCount: 32, displaySetInstanceUID: 'same' },
+    ]);
+    expect(assignments.get('t0')).toBeNull();
+    expect(assignments.get('t1')).toBeNull();
+    expect(assignments.get('t2')).toBeNull();
+  });
 });
 
 describe('dynamic framesets for cine', () => {
