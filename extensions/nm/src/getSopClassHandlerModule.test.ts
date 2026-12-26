@@ -88,6 +88,47 @@ describe('NM SOP class handler', () => {
     expect(displaySets[0].instances).toEqual([first, second]);
   });
 
+  it('orders a recon tomo frameset by slice number and marks it reconstructable', () => {
+    const instance = nmInstance({
+      NumberOfFrames: 5,
+      ImageType: ['ORIGINAL', 'PRIMARY', 'RECON TOMO'],
+      FrameIncrementPointer: undefined,
+      EnergyWindowVector: undefined,
+      DetectorVector: undefined,
+      SliceVector: [3, 1, 5, 2, 4],
+      SpacingBetweenSlices: 4,
+      ImagePositionPatient: [10, 20, 30],
+      ImageOrientationPatient: [1, 0, 0, 0, 1, 0],
+    });
+    const displaySets = handler().getDisplaySetsFromSeries([instance]);
+
+    expect(displaySets).toHaveLength(1);
+    expect(displaySets[0].nmImageType).toBe('RECON TOMO');
+    expect(displaySets[0].isReconstructable).toBe(true);
+    expect(displaySets[0].nmFrameNumbers).toEqual([2, 4, 1, 5, 3]);
+  });
+
+  it('does not reconstruct a gated recon or a dynamic study', () => {
+    const gated = nmInstance({
+      ImageType: ['ORIGINAL', 'PRIMARY', 'RECON GATED TOMO'],
+      FrameIncrementPointer: undefined,
+      SliceVector: [1, 2, 3, 4],
+      SpacingBetweenSlices: 4,
+      ImagePositionPatient: [0, 0, 0],
+      ImageOrientationPatient: [1, 0, 0, 0, 1, 0],
+    });
+    const dynamic = nmInstance({
+      ImageType: ['ORIGINAL', 'PRIMARY', 'DYNAMIC'],
+    });
+
+    expect(handler().getDisplaySetsFromSeries([gated])[0].isReconstructable).toBe(false);
+    expect(
+      handler()
+        .getDisplaySetsFromSeries([dynamic])
+        .every(displaySet => displaySet.isReconstructable === false)
+    ).toBe(true);
+  });
+
   it('does not claim instances of another SOP class', () => {
     const ct = {
       SOPClassUID: '1.2.840.10008.5.1.4.1.1.2',

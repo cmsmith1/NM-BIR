@@ -4,12 +4,39 @@ import { NM_FIT_MAX_FRAMESETS, planNmFitGrid } from './nmFitDisplay';
  * Stack layout for NM framesets. The NM mode activates this protocol by id `nm`.
  * The module name passed to addProtocol must be the same id.
  *
- * The first enabled stage wins. A whole-body anterior/posterior pair opens
- * in two tall viewports. Otherwise STATIC framesets use Fit Display for three
+ * The first enabled stage wins. A reconstructed tomo frameset opens in three
+ * orthogonal volume viewports. A whole-body anterior/posterior pair opens in
+ * two tall viewports. Otherwise STATIC framesets use Fit Display for three
  * to twelve viewports. Two framesets open side by side, and one frameset stays
  * 1-up. Cine index sync is applied after the viewports exist, and only when
  * the frame counts match.
  */
+
+function reconViewport(viewportId: string, orientation: string) {
+  return {
+    viewportOptions: {
+      viewportId,
+      toolGroupId: 'mpr',
+      viewportType: 'volume',
+      orientation,
+      initialImageOptions: {
+        preset: 'middle',
+      },
+      syncGroups: [
+        {
+          type: 'voi',
+          id: 'mpr',
+          source: true,
+          target: true,
+          options: {
+            syncColormap: true,
+          },
+        },
+      ],
+    },
+    displaySets: [{ id: 'nmReconTomo' }],
+  };
+}
 function wholeBodySelector(side: 'anterior' | 'posterior') {
   return {
     seriesMatchingRules: [
@@ -90,7 +117,8 @@ const fitStages = Array.from({ length: NM_FIT_MAX_FRAMESETS - 2 }, (_, index) =>
 const nmProtocol = {
   id: 'nm',
   name: 'Nuclear Medicine',
-  description: 'Stack viewports for NM framesets, including STATIC Fit Display',
+  description:
+    'Stack viewports for NM framesets, including STATIC Fit Display, or three orthogonal planes for reconstructed tomo',
   protocolMatchingRules: [],
   toolGroupIds: ['default'],
   numberOfPriorsReferenced: 0,
@@ -143,6 +171,36 @@ const nmProtocol = {
     },
     nmAnterior: wholeBodySelector('anterior'),
     nmPosterior: wholeBodySelector('posterior'),
+    nmReconTomo: {
+      seriesMatchingRules: [
+        {
+          weight: 10,
+          attribute: 'Modality',
+          constraint: {
+            equals: 'NM',
+          },
+          required: true,
+        },
+        {
+          weight: 10,
+          attribute: 'nmImageType',
+          constraint: {
+            equals: 'RECON TOMO',
+          },
+          required: true,
+        },
+        {
+          weight: 10,
+          attribute: 'isReconstructable',
+          constraint: {
+            equals: {
+              value: true,
+            },
+          },
+          required: true,
+        },
+      ],
+    },
   },
   defaultViewport: {
     viewportOptions: stackViewport(),
@@ -154,6 +212,32 @@ const nmProtocol = {
     ],
   },
   stages: [
+    {
+      id: 'nm-recon-tomo',
+      name: 'NM reconstructed tomo',
+      stageActivation: {
+        enabled: {
+          displaySetSelectorsMatched: ['nmReconTomo'],
+        },
+      },
+      viewportStructure: {
+        layoutType: 'grid',
+        properties: {
+          rows: 1,
+          columns: 3,
+          layoutOptions: [
+            { x: 0, y: 0, width: 1 / 3, height: 1, positionId: 'nm-axial' },
+            { x: 1 / 3, y: 0, width: 1 / 3, height: 1, positionId: 'nm-sagittal' },
+            { x: 2 / 3, y: 0, width: 1 / 3, height: 1, positionId: 'nm-coronal' },
+          ],
+        },
+      },
+      viewports: [
+        reconViewport('nm-axial', 'axial'),
+        reconViewport('nm-sagittal', 'sagittal'),
+        reconViewport('nm-coronal', 'coronal'),
+      ],
+    },
     {
       id: 'nm-whole-body',
       name: 'NM whole body',

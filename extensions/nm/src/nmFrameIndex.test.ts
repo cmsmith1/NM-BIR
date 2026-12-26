@@ -141,6 +141,7 @@ describe('planNmFramesets', () => {
       });
       expect(plans).toHaveLength(1);
       expect(plans[0].frameNumbers).toEqual([1, 2, 3]);
+      expect(plans[0].imageType).toBe(value3 === 'GATED RECON TOMO' ? 'RECON GATED TOMO' : value3);
       expect(plans[0].warning).toBeUndefined();
     }
   });

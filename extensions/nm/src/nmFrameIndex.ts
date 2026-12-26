@@ -249,6 +249,8 @@ export function planNmFramesets(instance: Instance): NmFramesetPlan[] {
         frameNumbers: Array.from({ length: frameCount }, (_, index) => index + 1),
         label: seriesDescription || imageType || 'NM',
         allFrames: false,
+        imageType,
+        ...matrixOf(instance),
       },
     ];
   }

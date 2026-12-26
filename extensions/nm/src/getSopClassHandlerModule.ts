@@ -1,6 +1,7 @@
 import { makeImageSetDisplaySet } from '@ohif/extension-default/src/displaySetSplitting/makeImageSetDisplaySet';
 import { SOPClassHandlerId, SOPClassHandlerName } from './id';
 import { NM_IMAGE_STORAGE_SOP_CLASS_UID, planNmFramesets } from './nmFrameIndex';
+import { orderNmReconTomoFrames } from './nmSliceGeometry';
 
 let appContext = {};
 
@@ -14,17 +15,22 @@ function displaySetForPlan(instance, plan) {
   const displaySet = makeImageSetDisplaySet([instance], appContext, {
     isReconstructable: false,
   });
-  const frameCount = plan.frameNumbers?.length ?? (Number(instance.NumberOfFrames) || 1);
+  const sliceOrder =
+    !plan.allFrames && plan.imageType === 'RECON TOMO' && plan.frameNumbers
+      ? orderNmReconTomoFrames(instance, plan.frameNumbers)
+      : undefined;
+  const frameNumbers = sliceOrder ?? plan.frameNumbers;
+  const frameCount = frameNumbers?.length ?? (Number(instance.NumberOfFrames) || 1);
   const attributes: Record<string, unknown> = {
     SOPClassHandlerId,
     SeriesDescription: plan.label,
     label: plan.label,
     numImageFrames: frameCount,
-    isReconstructable: false,
+    isReconstructable: Boolean(sliceOrder),
     countIcon: undefined,
   };
-  if (plan.frameNumbers) {
-    attributes.nmFrameNumbers = plan.frameNumbers;
+  if (frameNumbers) {
+    attributes.nmFrameNumbers = frameNumbers;
   }
   if (plan.imageType) {
     attributes.nmImageType = plan.imageType;

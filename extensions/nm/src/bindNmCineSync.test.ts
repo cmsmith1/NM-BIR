@@ -80,6 +80,19 @@ describe('applyNmCineSync', () => {
     expect(addViewportToSyncGroup).not.toHaveBeenCalled();
   });
 
+  it('does not frame-sync the three reconstructed tomo planes', () => {
+    const { services, addViewportToSyncGroup } = servicesFor(
+      {
+        recon: { SOPClassHandlerId, numImageFrames: 5, isReconstructable: true },
+      },
+      [viewport('axial', 'recon'), viewport('sagittal', 'recon'), viewport('coronal', 'recon')]
+    );
+
+    applyNmCineSync(services);
+
+    expect(addViewportToSyncGroup).not.toHaveBeenCalled();
+  });
+
   it('ignores a viewport that is not an NM frameset', () => {
     const { services, addViewportToSyncGroup } = servicesFor(
       {
