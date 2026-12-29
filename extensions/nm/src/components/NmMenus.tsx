@@ -6,9 +6,15 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Slider,
   useIconPresentation,
 } from '@ohif/ui-next';
 import { NM_COLORMAPS_CUSTOMIZATION, nmColormapList } from '../nmColormaps';
+import {
+  nmWindowSliderBounds,
+  nmWindowSliderStep,
+  type NmScalarRange,
+} from '../nmWindow';
 
 type NmMenuProps = {
   location?: string | number;
@@ -69,6 +75,31 @@ function MenuTrigger({
   );
 }
 
+function rangeOf(range: unknown): NmScalarRange | undefined {
+  if (
+    Array.isArray(range) &&
+    Number.isFinite(range[0]) &&
+    Number.isFinite(range[1]) &&
+    range[1] >= range[0]
+  ) {
+    return { min: range[0], max: range[1] };
+  }
+  return undefined;
+}
+
+function scalarRangeOf(viewport): NmScalarRange | undefined {
+  const imageData = viewport?.getImageData?.();
+  const voxelManager =
+    imageData?.voxelManager ??
+    imageData?.get?.('voxelManager')?.voxelManager ??
+    viewport?.getVoxelManager?.();
+  return (
+    rangeOf(voxelManager?.getRange?.()) ??
+    rangeOf(imageData?.getRange?.()) ??
+    rangeOf(imageData?.imageData?.getRange?.())
+  );
+}
+
 export function NmWindowMenu(props: NmMenuProps) {
   const { location, isOpen = false, onOpen, onClose, disabled, ...rest } = props;
   const { align, side } = useMenuPlacement(location);
@@ -77,6 +108,15 @@ export function NmWindowMenu(props: NmMenuProps) {
   const [lower, setLower] = useState('0');
   const [upper, setUpper] = useState('0');
   const [group, setGroup] = useState(false);
+  const [scalarRange, setScalarRange] = useState<NmScalarRange | undefined>();
+
+  const applyWindow = (nextLower: number, nextUpper: number, nextGroup = group) => {
+    commandsManager.run({
+      commandName: 'setNmWindow',
+      context: 'CORNERSTONE',
+      commandOptions: { lower: nextLower, upper: nextUpper, group: nextGroup },
+    });
+  };
 
   const handleOpenChange = (open: boolean) => {
     if (open) {
@@ -89,6 +129,7 @@ export function NmWindowMenu(props: NmMenuProps) {
         setLower(String(range.lower));
         setUpper(String(range.upper));
       }
+      setScalarRange(scalarRangeOf(viewport));
       onOpen?.();
       return;
     }
@@ -96,12 +137,16 @@ export function NmWindowMenu(props: NmMenuProps) {
   };
 
   const apply = () => {
-    commandsManager.run({
-      commandName: 'setNmWindow',
-      context: 'CORNERSTONE',
-      commandOptions: { lower: Number(lower), upper: Number(upper), group },
-    });
+    applyWindow(Number(lower), Number(upper));
   };
+
+  const lowerValue = Number(lower);
+  const upperValue = Number(upper);
+  const bounds = nmWindowSliderBounds(scalarRange, {
+    lower: Number.isFinite(lowerValue) ? lowerValue : 0,
+    upper: Number.isFinite(upperValue) ? upperValue : 1,
+  });
+  const step = nmWindowSliderStep(bounds);
 
   return (
     <Popover
@@ -128,26 +173,60 @@ export function NmWindowMenu(props: NmMenuProps) {
         alignOffset={0}
         sideOffset={5}
       >
-        <div className="bg-popover text-foreground w-64 space-y-3 rounded-lg p-4 text-sm shadow-md">
+        <div className="bg-popover text-foreground w-72 space-y-3 rounded-lg p-4 text-sm shadow-md">
           <div className="font-medium">Upper / lower</div>
-          <label className="flex items-center gap-2">
-            <span className="w-14">Lower</span>
-            <input
-              data-cy="nm-window-lower"
-              className="border-input bg-background w-full rounded border px-2 py-1"
-              type="number"
-              value={lower}
-              onChange={event => setLower(event.target.value)}
+          <label className="block space-y-2">
+            <span className="flex items-center gap-2">
+              <span className="w-14">Lower</span>
+              <input
+                data-cy="nm-window-lower"
+                className="border-input bg-background w-full rounded border px-2 py-1"
+                type="number"
+                value={lower}
+                onChange={event => setLower(event.target.value)}
+              />
+            </span>
+            <Slider
+              data-cy="nm-window-lower-slider"
+              min={bounds.min}
+              max={Number.isFinite(upperValue) ? upperValue : bounds.max}
+              step={step}
+              value={[Number.isFinite(lowerValue) ? lowerValue : bounds.min]}
+              onValueChange={([nextLower]) => {
+                const clamped = Math.min(
+                  nextLower,
+                  Number.isFinite(upperValue) ? upperValue : nextLower
+                );
+                setLower(String(clamped));
+                applyWindow(clamped, Number.isFinite(upperValue) ? upperValue : clamped);
+              }}
             />
           </label>
-          <label className="flex items-center gap-2">
-            <span className="w-14">Upper</span>
-            <input
-              data-cy="nm-window-upper"
-              className="border-input bg-background w-full rounded border px-2 py-1"
-              type="number"
-              value={upper}
-              onChange={event => setUpper(event.target.value)}
+          <label className="block space-y-2">
+            <span className="flex items-center gap-2">
+              <span className="w-14">Upper</span>
+              <input
+                data-cy="nm-window-upper"
+                className="border-input bg-background w-full rounded border px-2 py-1"
+                type="number"
+                value={upper}
+                onChange={event => setUpper(event.target.value)}
+              />
+            </span>
+            <Slider
+              data-cy="nm-window-upper-slider"
+              min={Number.isFinite(lowerValue) ? lowerValue : bounds.min}
+              max={bounds.max}
+              step={step}
+              value={[Number.isFinite(upperValue) ? upperValue : bounds.max]}
+              onValueChange={([nextUpper]) => {
+                const clamped = Math.max(
+                  nextUpper,
+                  Number.isFinite(lowerValue) ? lowerValue : nextUpper
+                );
+                setUpper(String(clamped));
+                applyWindow(Number.isFinite(lowerValue) ? lowerValue : clamped, clamped);
+              }}
             />
           </label>
           <label className="flex items-center gap-2">
