@@ -85,7 +85,11 @@ function originAndOrientation(
   frameNumber: number
 ): { origin: NmPoint3; orientation: number[] } | undefined {
   const detector = detectorItem(instance, frameNumber);
-  const origin = point3(instance.ImagePositionPatient) ?? point3(detector?.ImagePositionPatient);
+  // Cornerstone may already write a per-frame ImagePositionPatient by stepping
+  // SpacingBetweenSlices from the detector origin. Slice placement starts from
+  // that detector origin, so the frame position is not used when the detector
+  // supplies one. Using the stepped frame position would count the spacing twice.
+  const origin = point3(detector?.ImagePositionPatient) ?? point3(instance.ImagePositionPatient);
   const orientation =
     orientationOf(instance.ImageOrientationPatient) ??
     orientationOf(detector?.ImageOrientationPatient);
