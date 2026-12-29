@@ -1,5 +1,7 @@
 import {
   centerWidthToWindow,
+  nmWindowSliderBounds,
+  nmWindowSliderStep,
   planNmWindowTargets,
   scaleNmWindowsProportionally,
   windowToCenterWidth,
@@ -44,5 +46,14 @@ describe('NM upper and lower window', () => {
     expect(planNmWindowTargets(true, 'left', viewports)).toEqual(['left', 'right']);
     expect(planNmWindowTargets(true, 'ct', viewports)).toEqual(['ct']);
     expect(planNmWindowTargets(true, undefined, viewports)).toEqual([]);
+  });
+
+  it('sizes the window sliders to the image counts and the current window', () => {
+    expect(nmWindowSliderBounds({ min: 0, max: 32767 }, { lower: -0.5, upper: 32765.5 })).toEqual({
+      min: -0.5,
+      max: 32767,
+    });
+    expect(nmWindowSliderBounds(undefined, { lower: 0, upper: 0 })).toEqual({ min: 0, max: 1 });
+    expect(nmWindowSliderStep({ min: -0.5, max: 32767 })).toBe(1);
   });
 });

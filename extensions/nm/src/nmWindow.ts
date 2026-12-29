@@ -71,6 +71,40 @@ export type NmWindowViewport = { viewportId: string; nm: boolean };
  * Group off: the active viewport only.
  * Group on: every NM viewport, and only when the active viewport is NM.
  */
+export type NmScalarRange = { min: number; max: number };
+
+/**
+ * Slider ends cover the image counts and the current window. A window that
+ * already sits outside the image range stays reachable.
+ */
+export function nmWindowSliderBounds(
+  scalar: NmScalarRange | undefined,
+  window: NmWindow
+): NmScalarRange {
+  const values = [window.lower, window.upper];
+  if (scalar && Number.isFinite(scalar.min) && Number.isFinite(scalar.max)) {
+    values.push(scalar.min, scalar.max);
+  }
+  const finite = values.filter(value => Number.isFinite(value));
+  if (!finite.length) {
+    return { min: 0, max: 1 };
+  }
+  let min = Math.min(...finite);
+  let max = Math.max(...finite);
+  if (min === max) {
+    max = min + 1;
+  }
+  return { min, max };
+}
+
+export function nmWindowSliderStep(bounds: NmScalarRange): number {
+  const span = bounds.max - bounds.min;
+  if (!Number.isFinite(span) || span <= 0) {
+    return 1;
+  }
+  return span > 100 ? 1 : Math.max(span / 200, 0.01);
+}
+
 export function planNmWindowTargets(
   group: boolean,
   activeViewportId: string | undefined,
