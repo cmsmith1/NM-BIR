@@ -1,4 +1,7 @@
-import getHangingProtocolModule from './getHangingProtocolModule';
+import getHangingProtocolModule, {
+  NM_CINE_MAX_FRAMESETS,
+  NM_CINE_MIN_FRAMESETS,
+} from './getHangingProtocolModule';
 import { NM_FIT_MAX_FRAMESETS, planNmFitGrid } from './nmFitDisplay';
 
 describe('NM hanging protocol', () => {
@@ -8,10 +11,21 @@ describe('NM hanging protocol', () => {
     { length: NM_FIT_MAX_FRAMESETS - 2 },
     (_, index) => `nm-fit-${NM_FIT_MAX_FRAMESETS - index}`
   );
+  const cineIds = Array.from(
+    { length: NM_CINE_MAX_FRAMESETS - NM_CINE_MIN_FRAMESETS + 1 },
+    (_, index) => `nm-cine-${NM_CINE_MAX_FRAMESETS - index}`
+  );
 
-  it('opens recon tomo, whole-body, fit display, two framesets, then 1-up', () => {
+  it('opens recon tomo, whole-body, fit display, cine, two framesets, then 1-up', () => {
     expect(getHangingProtocolModule()[0].name).toBe('nm');
-    expect(stageIds).toEqual(['nm-recon-tomo', 'nm-whole-body', ...fitIds, 'nm-1x2', 'nm-1x1']);
+    expect(stageIds).toEqual([
+      'nm-recon-tomo',
+      'nm-whole-body',
+      ...fitIds,
+      ...cineIds,
+      'nm-1x2',
+      'nm-1x1',
+    ]);
 
     const recon = protocol.stages[0];
     expect(recon.stageActivation.enabled.displaySetSelectorsMatched).toEqual(['nmReconTomo']);
@@ -54,6 +68,36 @@ describe('NM hanging protocol', () => {
       expect(stage.viewports.every(viewport => viewport.displaySets[0].id === 'nmStatic')).toBe(
         true
       );
+      expect(stage.viewports[count - 1].displaySets[0].matchedDisplaySetsIndex).toBe(count - 1);
+      expect(stage.viewportStructure.properties).toMatchObject(planNmFitGrid(count));
+    }
+  });
+
+  it('opens three to twelve DYNAMIC or GATED framesets for synchronized cine', () => {
+    expect(protocol.displaySetSelectors.nmCine.seriesMatchingRules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          attribute: 'nmImageType',
+          constraint: { includes: ['DYNAMIC', 'GATED'] },
+          required: true,
+        }),
+      ])
+    );
+
+    const three = protocol.stages.find(entry => entry.id === 'nm-cine-3');
+    expect(three).toBeDefined();
+    expect(three.stageActivation.enabled.minViewportsMatched).toBe(3);
+    expect(three.viewports).toHaveLength(3);
+    expect(three.viewports.every(viewport => viewport.displaySets[0].id === 'nmCine')).toBe(true);
+    expect(three.viewports[2].displaySets[0].matchedDisplaySetsIndex).toBe(2);
+    expect(three.viewportStructure.properties).toEqual({ rows: 1, columns: 3 });
+
+    for (const count of [12, 9, 5, 4]) {
+      const stage = protocol.stages.find(entry => entry.id === `nm-cine-${count}`);
+      expect(stage).toBeDefined();
+      expect(stage.stageActivation.enabled.minViewportsMatched).toBe(count);
+      expect(stage.viewports).toHaveLength(count);
+      expect(stage.viewports.every(viewport => viewport.displaySets[0].id === 'nmCine')).toBe(true);
       expect(stage.viewports[count - 1].displaySets[0].matchedDisplaySetsIndex).toBe(count - 1);
       expect(stage.viewportStructure.properties).toMatchObject(planNmFitGrid(count));
     }
