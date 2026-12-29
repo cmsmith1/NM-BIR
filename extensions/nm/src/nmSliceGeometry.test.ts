@@ -40,6 +40,22 @@ describe('nmReconTomoSlicePosition', () => {
     ]);
   });
 
+  it('does not add slice spacing on top of a position Cornerstone already stepped', () => {
+    const instance = recon({
+      SliceVector: [1, 2, 3, 4, 5],
+      ImagePositionPatient: [10, 20, 26],
+      SpacingBetweenSlices: -4,
+      DetectorInformationSequence: [
+        {
+          ImagePositionPatient: [10, 20, 30],
+          ImageOrientationPatient: orientation,
+        },
+      ],
+    });
+
+    expect(nmReconTomoSlicePosition(instance, 2)).toEqual([10, 20, 26]);
+  });
+
   it('uses the detector plane when the image position is not on the root', () => {
     const position = nmReconTomoSlicePosition(
       recon({
