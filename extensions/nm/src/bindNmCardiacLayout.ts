@@ -1,6 +1,7 @@
 import {
   NM_CARDIAC_LABELS,
   nmCardiacCamerasForInstance,
+  nmSharedCardiacParallelScale,
   type NmCamera,
 } from './nmCardiacPlanes';
 
@@ -115,6 +116,28 @@ export function applyNmCardiacLayout(services) {
       cornerstoneViewport.resetCamera?.();
     }
     cornerstoneViewport.render?.();
+  }
+
+  const cardiacViewports = [...viewports.values()]
+    .map(viewport => {
+      const axis =
+        VIEWPORT_CAMERA[viewport.viewportId] ?? VIEWPORT_CAMERA[viewport.viewportOptions?.viewportId];
+      return axis ? cornerstoneViewportService.getCornerstoneViewport(viewport.viewportId) : undefined;
+    })
+    .filter(Boolean);
+  const sharedScale = nmSharedCardiacParallelScale(
+    cardiacViewports.map(viewport => Number(viewport.getCamera?.()?.parallelScale))
+  );
+  if (sharedScale == null) {
+    return;
+  }
+  for (const viewport of cardiacViewports) {
+    const current = Number(viewport.getCamera?.()?.parallelScale);
+    if (Number.isFinite(current) && Math.abs(current - sharedScale) < 0.5) {
+      continue;
+    }
+    viewport.setCamera?.({ parallelScale: sharedScale });
+    viewport.render?.();
   }
 }
 

@@ -229,3 +229,17 @@ export function nmCardiacCamerasForInstance(instance: Instance): NmCardiacCamera
   const orientation = nmCardiacOrientation(instance);
   return orientation ? nmCardiacCameras(orientation) : undefined;
 }
+
+/**
+ * One display scale for the three cardiac planes. Each viewport fits its own
+ * plane, so the short stack direction can zoom one plane in. The largest
+ * fitted scale keeps the whole volume visible and makes the heart the same
+ * size in SA, VLA, and HLA.
+ */
+export function nmSharedCardiacParallelScale(scales: number[]): number | undefined {
+  const usable = scales.filter(scale => Number.isFinite(scale) && scale > 0);
+  if (!usable.length) {
+    return undefined;
+  }
+  return Math.max(...usable);
+}

@@ -1,6 +1,7 @@
 import {
   isNmCardiacShortAxis,
   nmCardiacCameras,
+  nmSharedCardiacParallelScale,
   NM_CARDIAC_LABELS,
 } from './nmCardiacPlanes';
 
@@ -78,5 +79,16 @@ describe('nmCardiacCameras', () => {
 
   it('rejects a degenerate orientation', () => {
     expect(nmCardiacCameras([0, 0, 0, 0, 0, 0])).toBeUndefined();
+  });
+});
+
+describe('nmSharedCardiacParallelScale', () => {
+  it('uses the least zoomed fitted scale so the three planes match', () => {
+    expect(nmSharedCardiacParallelScale([284, 127, 283])).toBe(284);
+  });
+
+  it('ignores missing or invalid scales', () => {
+    expect(nmSharedCardiacParallelScale([Number.NaN, 0, -4])).toBeUndefined();
+    expect(nmSharedCardiacParallelScale([Number.NaN, 190])).toBe(190);
   });
 });
