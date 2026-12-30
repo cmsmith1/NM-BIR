@@ -253,9 +253,10 @@ export function NmWindowMenu(props: NmMenuProps) {
 }
 
 export function NmZoomMenu(props: NmMenuProps) {
-  const { location, isOpen = false, onOpen, onClose, disabled, ...rest } = props;
+  const { location, isOpen = false, onOpen, onClose, disabled } = props;
   const { align, side } = useMenuPlacement(location);
   const { commandsManager } = useSystem();
+  const [zoom, setZoom] = useState(1);
 
   const handleOpenChange = (open: boolean) => {
     if (open) {
@@ -265,12 +266,13 @@ export function NmZoomMenu(props: NmMenuProps) {
     onClose?.();
   };
 
-  const choose = (zoom: number) => {
+  const choose = (nextZoom: number) => {
     commandsManager.run({
       commandName: 'setNmZoom',
       context: 'CORNERSTONE',
-      commandOptions: { zoom },
+      commandOptions: { zoom: nextZoom },
     });
+    setZoom(nextZoom);
     onClose?.();
   };
 
@@ -283,14 +285,15 @@ export function NmZoomMenu(props: NmMenuProps) {
         asChild
         className="flex items-center justify-center"
       >
-        <div>
-          <MenuTrigger
-            disabled={disabled}
-            iconName="tool-zoom"
-            dataCy="nm-zoom"
-            rest={rest}
-          />
-        </div>
+        <Button
+          variant="ghost"
+          disabled={disabled}
+          dataCY="nm-zoom"
+          title="Zoom every NM frameset"
+          className="h-8 min-w-8 px-2 text-sm"
+        >
+          {nmZoomLabel(zoom)}
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         className="border-none bg-transparent p-0 shadow-none"

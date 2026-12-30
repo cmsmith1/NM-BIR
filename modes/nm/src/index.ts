@@ -123,7 +123,6 @@ export const modeInstance = {
       id: 'nmZoom',
       uiType: 'nm.zoomMenu',
       props: {
-        icon: 'tool-zoom',
         label: 'Zoom all',
         tooltip: 'Zoom every NM frameset',
       },
