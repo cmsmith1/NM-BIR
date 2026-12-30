@@ -143,8 +143,13 @@ export function applyNmCardiacLayout(services) {
       viewport.setCamera?.({ parallelScale: sharedScale });
       viewport.render?.();
     }
-    // The shared fit is the 1× baseline for the zoom presets.
-    viewport.setZoom?.(1, true);
+    // Store the shared fit as the 1× baseline. setZoom(1, true) would divide
+    // the previous initial camera, which is each plane's own fit, and put the
+    // tighter vertical long-axis view back.
+    const fitted = viewport.getCamera?.();
+    if (fitted) {
+      viewport.setCamera?.(fitted, true);
+    }
   }
 }
 

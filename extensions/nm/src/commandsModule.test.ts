@@ -168,6 +168,60 @@ describe('NM window commands', () => {
     expect(left.setZoom).not.toHaveBeenCalled();
   });
 
+  it('zooms cardiac planes from the shared fitted scale', () => {
+    const rendered = {
+      'nm-short-axis': {
+        initialCamera: { parallelScale: 268 },
+        setCamera: jest.fn(),
+        setZoom: jest.fn(),
+        render: jest.fn(),
+      },
+      'nm-vla': {
+        initialCamera: { parallelScale: 127 },
+        setCamera: jest.fn(),
+        setZoom: jest.fn(),
+        render: jest.fn(),
+      },
+      'nm-hla': {
+        initialCamera: { parallelScale: 267 },
+        setCamera: jest.fn(),
+        setZoom: jest.fn(),
+        render: jest.fn(),
+      },
+    };
+    const viewports = new Map(
+      Object.keys(rendered).map(viewportId => [
+        viewportId,
+        { viewportId, displaySetInstanceUIDs: ['ds-sa'] },
+      ])
+    );
+    const commands = getCommandsModule({
+      servicesManager: {
+        services: {
+          customizationService: { getCustomization: jest.fn(() => undefined) },
+          viewportGridService: {
+            getActiveViewportId: jest.fn(() => 'nm-short-axis'),
+            getDisplaySetsUIDsForViewport: jest.fn(() => ['ds-sa']),
+            getState: () => ({ viewports }),
+          },
+          displaySetService: {
+            getDisplaySetByUID: () => ({ SOPClassHandlerId }),
+          },
+          cornerstoneViewportService: {
+            getCornerstoneViewport: id => rendered[id],
+          },
+        },
+      },
+      commandsManager: { run: jest.fn() },
+    });
+
+    commands.actions.setNmZoom({ zoom: 2 });
+    expect(rendered['nm-short-axis'].setCamera).toHaveBeenCalledWith({ parallelScale: 134 });
+    expect(rendered['nm-vla'].setCamera).toHaveBeenCalledWith({ parallelScale: 134 });
+    expect(rendered['nm-hla'].setCamera).toHaveBeenCalledWith({ parallelScale: 134 });
+    expect(rendered['nm-vla'].setZoom).not.toHaveBeenCalled();
+  });
+
   it('inverts grayscale and skips a pseudocolor map', () => {
     const grayscale = windowSetup();
     grayscale.commands.actions.invertNmViewport();
