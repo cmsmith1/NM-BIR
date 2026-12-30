@@ -1,4 +1,5 @@
 import { id } from './id';
+import { bindNmCardiacLayout } from '@ohif/extension-nm/src/bindNmCardiacLayout';
 import { bindNmCineSync } from '@ohif/extension-nm/src/bindNmCineSync';
 import { bindNmGridDisplay } from '@ohif/extension-nm/src/bindNmGridDisplay';
 import { bindNmWholeBodyLayout } from '@ohif/extension-nm/src/bindNmWholeBodyLayout';
@@ -91,6 +92,7 @@ const nmRoute = {
 export function onModeEnter(props) {
   enterBasicMode.call(this, props);
   this._unsubscriptions.push(bindNmCineSync(props.servicesManager));
+  this._unsubscriptions.push(bindNmCardiacLayout(props.servicesManager));
   this._unsubscriptions.push(bindNmWholeBodyLayout(props.servicesManager));
   this._unsubscriptions.push(bindNmGridDisplay(props.servicesManager, props.commandsManager));
 }

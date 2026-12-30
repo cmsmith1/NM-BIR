@@ -9,11 +9,29 @@ describe('NM hanging protocol', () => {
     (_, index) => `nm-fit-${NM_FIT_MAX_FRAMESETS - index}`
   );
 
-  it('opens recon tomo, whole-body, fit display, two framesets, then 1-up', () => {
+  it('opens cardiac short axis, recon tomo, whole-body, fit display, two framesets, then 1-up', () => {
     expect(getHangingProtocolModule()[0].name).toBe('nm');
-    expect(stageIds).toEqual(['nm-recon-tomo', 'nm-whole-body', ...fitIds, 'nm-1x2', 'nm-1x1']);
+    expect(stageIds).toEqual([
+      'nm-cardiac-sa',
+      'nm-recon-tomo',
+      'nm-whole-body',
+      ...fitIds,
+      'nm-1x2',
+      'nm-1x1',
+    ]);
 
-    const recon = protocol.stages[0];
+    const cardiac = protocol.stages[0];
+    expect(cardiac.stageActivation.enabled.displaySetSelectorsMatched).toEqual(['nmCardiacShortAxis']);
+    expect(cardiac.viewports.map(viewport => viewport.viewportOptions.viewportId)).toEqual([
+      'nm-short-axis',
+      'nm-vla',
+      'nm-hla',
+    ]);
+    expect(cardiac.viewports.every(viewport => viewport.displaySets[0].id === 'nmCardiacShortAxis')).toBe(
+      true
+    );
+
+    const recon = protocol.stages[1];
     expect(recon.stageActivation.enabled.displaySetSelectorsMatched).toEqual(['nmReconTomo']);
     expect(recon.viewports.map(viewport => viewport.viewportOptions.orientation)).toEqual([
       'axial',
@@ -24,7 +42,7 @@ describe('NM hanging protocol', () => {
       true
     );
 
-    const wholeBody = protocol.stages[1];
+    const wholeBody = protocol.stages[2];
     expect(wholeBody.stageActivation.enabled.displaySetSelectorsMatched).toEqual([
       'nmAnterior',
       'nmPosterior',
@@ -69,12 +87,14 @@ describe('NM hanging protocol', () => {
   });
 
   it('opens reconstructed tomo on the MPR tool group and leaves the other stages as stacks', () => {
-    for (const viewport of protocol.stages[0].viewports) {
-      expect(viewport.viewportOptions.viewportType).toBe('volume');
-      expect(viewport.viewportOptions.toolGroupId).toBe('mpr');
-      expect(viewport.viewportOptions.syncGroups.map(group => group.type)).toEqual(['voi']);
+    for (const stage of protocol.stages.slice(0, 2)) {
+      for (const viewport of stage.viewports) {
+        expect(viewport.viewportOptions.viewportType).toBe('volume');
+        expect(viewport.viewportOptions.toolGroupId).toBe('mpr');
+        expect(viewport.viewportOptions.syncGroups.map(group => group.type)).toEqual(['voi']);
+      }
     }
-    for (const stage of protocol.stages.slice(1)) {
+    for (const stage of protocol.stages.slice(2)) {
       for (const viewport of stage.viewports) {
         expect(viewport.viewportOptions.viewportType).toBe('stack');
         expect(viewport.viewportOptions.syncGroups ?? []).toEqual([]);
