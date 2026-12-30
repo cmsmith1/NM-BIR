@@ -30,6 +30,7 @@ describe('Nuclear Medicine mode', () => {
     const buttonIds = modeInstance.toolbarButtons.map(button => button.id).filter(Boolean);
     expect(buttonIds).toEqual([
       'nmWindow',
+      'nmZoom',
       'nmColormaps',
       'nmInvert',
       'nmColorbar',
@@ -39,8 +40,9 @@ describe('Nuclear Medicine mode', () => {
     expect(modeInstance.toolbarButtons.find(button => button.id === 'nmWindow').uiType).toBe(
       'nm.windowMenu'
     );
+    expect(modeInstance.toolbarButtons.find(button => button.id === 'nmZoom').props.icon).toBeUndefined();
     expect(modeInstance.toolbarSections[1].primary).toEqual(
-      expect.arrayContaining(['nmWindow', 'nmGridPageNext', 'Cine'])
+      expect.arrayContaining(['nmWindow', 'nmZoom', 'nmGridPageNext', 'Cine'])
     );
     expect(modeInstance.toolbarSections[0]).toEqual({ $reference: 'cornerstone.toolbarSections' });
   });

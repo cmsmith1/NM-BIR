@@ -26,6 +26,7 @@ const NM_SOP_CLASS_HANDLER = '@ohif/extension-nm.sopClassHandlerModule.nm';
  */
 const NM_PRIMARY = [
   'nmWindow',
+  'nmZoom',
   'nmColormaps',
   'nmInvert',
   'nmColorbar',
@@ -116,6 +117,14 @@ export const modeInstance = {
         icon: 'tool-window-level',
         label: 'Upper / Lower',
         tooltip: 'Upper and lower window levels',
+      },
+    },
+    {
+      id: 'nmZoom',
+      uiType: 'nm.zoomMenu',
+      props: {
+        label: 'Zoom all',
+        tooltip: 'Zoom every NM frameset',
       },
     },
     {

@@ -1,4 +1,4 @@
-import { NmColormapMenu, NmWindowMenu } from './components/NmMenus';
+import { NmColormapMenu, NmWindowMenu, NmZoomMenu } from './components/NmMenus';
 
 export default function getToolbarModule() {
   return [
@@ -9,6 +9,10 @@ export default function getToolbarModule() {
     {
       name: 'nm.colormapMenu',
       defaultComponent: NmColormapMenu,
+    },
+    {
+      name: 'nm.zoomMenu',
+      defaultComponent: NmZoomMenu,
     },
   ];
 }

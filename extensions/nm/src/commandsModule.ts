@@ -7,6 +7,8 @@ import { pageNmGridDisplay } from './bindNmGridDisplay';
 import { SOPClassHandlerId } from './id';
 import { isGrayscaleColormap, NM_COLORMAPS_CUSTOMIZATION, nmColormapList } from './nmColormaps';
 import { isUsableNmWindow, planNmWindowTargets } from './nmWindow';
+import { nmSharedCardiacParallelScale } from './nmCardiacPlanes';
+import { isNmZoomPreset } from './nmZoom';
 
 function colorbarOptions(customizationService) {
   const properties = customizationService.getCustomization('cornerstone.colorbar') || {};
@@ -157,6 +159,46 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
         viewport.render?.();
       }
     },
+    /**
+     * Sets one zoom factor on every NM frameset. 1 is the fitted view.
+     * A non-NM viewport is left alone.
+     */
+    setNmZoom: ({ zoom }) => {
+      if (!isNmZoomPreset(zoom) || !cornerstoneViewportService) {
+        return;
+      }
+      const factor = Number(zoom);
+      const cardiacIds = new Set(['nm-short-axis', 'nm-vla', 'nm-hla']);
+      const cardiacRendered = nmViewports()
+        .filter(viewport => viewport.nm && cardiacIds.has(viewport.viewportId))
+        .map(viewport => cornerstoneViewportService.getCornerstoneViewport(viewport.viewportId))
+        .filter(Boolean);
+      // Each cardiac plane fits on its own. Zoom from the shared 1× scale so
+      // vertical long axis stays the same size as short axis and horizontal long axis.
+      const cardiacBaseline = nmSharedCardiacParallelScale(
+        cardiacRendered.map(viewport => Number(viewport.initialCamera?.parallelScale))
+      );
+      for (const viewport of nmViewports()) {
+        if (!viewport.nm) {
+          continue;
+        }
+        const rendered = cornerstoneViewportService.getCornerstoneViewport(viewport.viewportId);
+        if (
+          cardiacBaseline != null &&
+          cardiacIds.has(viewport.viewportId) &&
+          typeof rendered?.setCamera === 'function'
+        ) {
+          rendered.setCamera({ parallelScale: cardiacBaseline / factor });
+          rendered.render?.();
+          continue;
+        }
+        if (typeof rendered?.setZoom !== 'function') {
+          continue;
+        }
+        rendered.setZoom(factor);
+        rendered.render?.();
+      }
+    },
     /** Next page of Grid Display tiles for the active multi-frame frameset. */
     nmGridPageNext: () => {
       void pageNmGridDisplay(servicesManager.services, commandsManager, 1);
@@ -181,6 +223,9 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
       },
       setNmWindow: {
         commandFn: actions.setNmWindow,
+      },
+      setNmZoom: {
+        commandFn: actions.setNmZoom,
       },
       nmGridPageNext: {
         commandFn: actions.nmGridPageNext,

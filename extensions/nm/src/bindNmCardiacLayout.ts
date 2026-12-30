@@ -133,12 +133,23 @@ export function applyNmCardiacLayout(services) {
     return;
   }
   for (const viewport of cardiacViewports) {
-    const current = Number(viewport.getCamera?.()?.parallelScale);
-    if (Number.isFinite(current) && Math.abs(current - sharedScale) < 0.5) {
+    const zoom = Number(viewport.getZoom?.());
+    // A preset zoom is left alone. Reapplying the shared fit would undo it.
+    if (Number.isFinite(zoom) && zoom > 1.05) {
       continue;
     }
-    viewport.setCamera?.({ parallelScale: sharedScale });
-    viewport.render?.();
+    const current = Number(viewport.getCamera?.()?.parallelScale);
+    if (!Number.isFinite(current) || Math.abs(current - sharedScale) >= 0.5) {
+      viewport.setCamera?.({ parallelScale: sharedScale });
+      viewport.render?.();
+    }
+    // Store the shared fit as the 1× baseline. setZoom(1, true) would divide
+    // the previous initial camera, which is each plane's own fit, and put the
+    // tighter vertical long-axis view back.
+    const fitted = viewport.getCamera?.();
+    if (fitted) {
+      viewport.setCamera?.(fitted, true);
+    }
   }
 }
 
