@@ -45,7 +45,8 @@ function setCardiacLabel(viewportId: string, label: string) {
     badge = document.createElement('div');
     badge.setAttribute(LABEL_ATTR, 'true');
     badge.style.position = 'absolute';
-    badge.style.top = '78px';
+    // Below the overlay text and the 4D cine bar, which opens on a gated volume.
+    badge.style.top = '118px';
     badge.style.left = '8px';
     badge.style.zIndex = '2';
     badge.style.color = '#9ecbff';

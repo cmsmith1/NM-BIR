@@ -4,9 +4,10 @@ import { NM_FIT_MAX_FRAMESETS, planNmFitGrid } from './nmFitDisplay';
  * Stack layout for NM framesets. The NM mode activates this protocol by id `nm`.
  * The module name passed to addProtocol must be the same id.
  *
- * The first enabled stage wins. A short-axis reconstructed tomo opens as
- * short axis, vertical long axis, and horizontal long axis. Any other
- * reconstructed tomo frameset opens in three orthogonal volume viewports.
+ * The first enabled stage wins. A short-axis reconstructed tomo, including a
+ * gated short-axis set, opens as short axis, vertical long axis, and
+ * horizontal long axis. Any other reconstructed tomo frameset opens in three
+ * orthogonal volume viewports. A gated set cine plays the time slots.
  * A whole-body anterior/posterior pair opens in
  * two tall viewports. STATIC framesets use Fit Display for three to twelve
  * viewports. DYNAMIC and GATED framesets open three to twelve cine viewports
@@ -280,7 +281,7 @@ const nmProtocol = {
           weight: 10,
           attribute: 'nmImageType',
           constraint: {
-            equals: 'RECON TOMO',
+            includes: ['RECON TOMO', 'RECON GATED TOMO'],
           },
           required: true,
         },

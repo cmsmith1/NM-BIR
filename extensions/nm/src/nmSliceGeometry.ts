@@ -7,8 +7,9 @@
  * Slice 1 lies on the detector origin. Each later slice steps along the
  * cross product of the row and column direction cosines.
  *
- * RECON GATED TOMO and every other image type are rejected. A frameset that
- * mixes detectors or time slots is rejected too: those axes are not a volume.
+ * RECON GATED TOMO uses the same slice placement. Other image types are
+ * rejected. A single reconstructable frameset that mixes detectors or time
+ * slots is rejected: those axes are not one volume.
  */
 
 import { nmImageTypeValue3 } from './nmFrameIndex';
@@ -122,13 +123,16 @@ function oneAxis(instance: Instance, keyword: string, frameNumbers: number[]): b
 
 /**
  * Image position of one 1-based frame. Undefined unless the instance is
- * RECON TOMO and this frame has a slice number, spacing, and a detector plane.
+ * RECON TOMO or RECON GATED TOMO and this frame has a slice number, spacing,
+ * and a detector plane. The same slice number lands on the same position in
+ * every time slot.
  */
 export function nmReconTomoSlicePosition(
   instance: Instance,
   frameNumber: number
 ): NmPoint3 | undefined {
-  if (nmImageTypeValue3(instance.ImageType) !== 'RECON TOMO') {
+  const imageType = nmImageTypeValue3(instance.ImageType);
+  if (imageType !== 'RECON TOMO' && imageType !== 'RECON GATED TOMO') {
     return undefined;
   }
   if (!Number.isInteger(frameNumber) || frameNumber < 1) {

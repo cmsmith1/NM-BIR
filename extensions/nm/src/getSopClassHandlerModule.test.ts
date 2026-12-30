@@ -134,11 +134,36 @@ describe('NM SOP class handler', () => {
     expect(handler().getDisplaySetsFromSeries([named])[0].nmCardiacShortAxis).toBe(true);
   });
 
-  it('does not reconstruct a gated recon or a dynamic study', () => {
+  it('reconstructs a gated short-axis set as a dynamic volume', () => {
+    const gated = nmInstance({
+      NumberOfFrames: 6,
+      SeriesDescription: 'Rest Gated Short Axis',
+      ImageType: ['ORIGINAL', 'PRIMARY', 'RECON GATED TOMO'],
+      FrameIncrementPointer: undefined,
+      EnergyWindowVector: undefined,
+      DetectorVector: undefined,
+      TimeSlotVector: [1, 1, 1, 2, 2, 2],
+      SliceVector: [3, 1, 2, 3, 1, 2],
+      SpacingBetweenSlices: 4,
+      ImagePositionPatient: [0, 0, 0],
+      ImageOrientationPatient: [0.7, 0.5, 0.51, -0.62, 0.2, 0.76],
+    });
+    const displaySets = handler().getDisplaySetsFromSeries([gated]);
+
+    expect(displaySets).toHaveLength(1);
+    expect(displaySets[0].isReconstructable).toBe(true);
+    expect(displaySets[0].isDynamicVolume).toBe(true);
+    expect(displaySets[0].volumeLoaderSchema).toBe('cornerstoneStreamingDynamicImageVolume');
+    expect(displaySets[0].nmCardiacShortAxis).toBe(true);
+    expect(displaySets[0].nmFrameNumbers).toEqual([2, 3, 1, 5, 6, 4]);
+  });
+
+  it('does not reconstruct a gated recon that is missing a slice, or a dynamic study', () => {
     const gated = nmInstance({
       ImageType: ['ORIGINAL', 'PRIMARY', 'RECON GATED TOMO'],
       FrameIncrementPointer: undefined,
-      SliceVector: [1, 2, 3, 4],
+      TimeSlotVector: [1, 1, 2, 2],
+      SliceVector: [1, 2, 1, 3],
       SpacingBetweenSlices: 4,
       ImagePositionPatient: [0, 0, 0],
       ImageOrientationPatient: [1, 0, 0, 0, 1, 0],

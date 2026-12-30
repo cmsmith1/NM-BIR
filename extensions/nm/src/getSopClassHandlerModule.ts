@@ -2,7 +2,10 @@ import { makeImageSetDisplaySet } from '@ohif/extension-default/src/displaySetSp
 import { SOPClassHandlerId, SOPClassHandlerName } from './id';
 import { NM_IMAGE_STORAGE_SOP_CLASS_UID, planNmFramesets } from './nmFrameIndex';
 import { isNmCardiacShortAxis } from './nmCardiacPlanes';
+import { nmGatedReconFrameGroups } from './nmGatedRecon';
 import { orderNmReconTomoFrames } from './nmSliceGeometry';
+
+const DYNAMIC_VOLUME_LOADER_SCHEME = 'cornerstoneStreamingDynamicImageVolume';
 
 let appContext = {};
 
@@ -16,20 +19,38 @@ function displaySetForPlan(instance, plan) {
   const displaySet = makeImageSetDisplaySet([instance], appContext, {
     isReconstructable: false,
   });
+  const gatedGroups =
+    !plan.allFrames && plan.imageType === 'RECON GATED TOMO' && plan.frameNumbers
+      ? nmGatedReconFrameGroups(instance, plan.frameNumbers)
+      : undefined;
   const sliceOrder =
     !plan.allFrames && plan.imageType === 'RECON TOMO' && plan.frameNumbers
       ? orderNmReconTomoFrames(instance, plan.frameNumbers)
       : undefined;
-  const frameNumbers = sliceOrder ?? plan.frameNumbers;
+  const frameNumbers = gatedGroups?.flat() ?? sliceOrder ?? plan.frameNumbers;
   const frameCount = frameNumbers?.length ?? (Number(instance.NumberOfFrames) || 1);
+  const reconstructable = Boolean(sliceOrder || gatedGroups);
   const attributes: Record<string, unknown> = {
     SOPClassHandlerId,
     SeriesDescription: plan.label,
     label: plan.label,
     numImageFrames: frameCount,
-    isReconstructable: Boolean(sliceOrder),
+    isReconstructable: reconstructable,
     countIcon: undefined,
   };
+  if (gatedGroups) {
+    // Cine on a volume viewport plays time slots only for a dynamic volume.
+    // The loader regroups the frames by Time Slot Vector.
+    attributes.isDynamicVolume = true;
+    attributes.volumeLoaderSchema = DYNAMIC_VOLUME_LOADER_SCHEME;
+    if (!displaySet.dynamicVolumeInfo || displaySet.dynamicVolumeInfo.timePoints?.length < 2) {
+      attributes.dynamicVolumeInfo = {
+        isDynamicVolume: true,
+        splittingTag: 'TimeSlotVector',
+        timePoints: gatedGroups.map(() => []),
+      };
+    }
+  }
   if (frameNumbers) {
     attributes.nmFrameNumbers = frameNumbers;
   }
@@ -48,7 +69,7 @@ function displaySetForPlan(instance, plan) {
   if (plan.rows) {
     attributes.nmRows = plan.rows;
   }
-  if (sliceOrder && isNmCardiacShortAxis(instance)) {
+  if (reconstructable && isNmCardiacShortAxis(instance)) {
     attributes.nmCardiacShortAxis = true;
   }
   displaySet.setAttributes(attributes);
