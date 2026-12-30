@@ -15,6 +15,7 @@ import {
   nmWindowSliderStep,
   type NmScalarRange,
 } from '../nmWindow';
+import { NM_ZOOM_PRESETS, nmZoomLabel } from '../nmZoom';
 
 type NmMenuProps = {
   location?: string | number;
@@ -245,6 +246,71 @@ export function NmWindowMenu(props: NmMenuProps) {
           >
             Apply
           </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function NmZoomMenu(props: NmMenuProps) {
+  const { location, isOpen = false, onOpen, onClose, disabled, ...rest } = props;
+  const { align, side } = useMenuPlacement(location);
+  const { commandsManager } = useSystem();
+
+  const handleOpenChange = (open: boolean) => {
+    if (open) {
+      onOpen?.();
+      return;
+    }
+    onClose?.();
+  };
+
+  const choose = (zoom: number) => {
+    commandsManager.run({
+      commandName: 'setNmZoom',
+      context: 'CORNERSTONE',
+      commandOptions: { zoom },
+    });
+    onClose?.();
+  };
+
+  return (
+    <Popover
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+    >
+      <PopoverTrigger
+        asChild
+        className="flex items-center justify-center"
+      >
+        <div>
+          <MenuTrigger
+            disabled={disabled}
+            iconName="tool-zoom"
+            dataCy="nm-zoom"
+            rest={rest}
+          />
+        </div>
+      </PopoverTrigger>
+      <PopoverContent
+        className="border-none bg-transparent p-0 shadow-none"
+        side={side}
+        align={align}
+        alignOffset={0}
+        sideOffset={5}
+      >
+        <div className="bg-popover w-36 space-y-1 rounded-lg p-2 shadow-md">
+          {NM_ZOOM_PRESETS.map(zoom => (
+            <Button
+              key={zoom}
+              variant="ghost"
+              className="w-full justify-start"
+              dataCY={`nm-zoom-${zoom}`}
+              onClick={() => choose(zoom)}
+            >
+              {nmZoomLabel(zoom)}
+            </Button>
+          ))}
         </div>
       </PopoverContent>
     </Popover>

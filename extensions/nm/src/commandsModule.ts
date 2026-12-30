@@ -7,6 +7,7 @@ import { pageNmGridDisplay } from './bindNmGridDisplay';
 import { SOPClassHandlerId } from './id';
 import { isGrayscaleColormap, NM_COLORMAPS_CUSTOMIZATION, nmColormapList } from './nmColormaps';
 import { isUsableNmWindow, planNmWindowTargets } from './nmWindow';
+import { isNmZoomPreset } from './nmZoom';
 
 function colorbarOptions(customizationService) {
   const properties = customizationService.getCustomization('cornerstone.colorbar') || {};
@@ -157,6 +158,27 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
         viewport.render?.();
       }
     },
+    /**
+     * Sets one zoom factor on every NM frameset. 1 is the fitted view.
+     * A non-NM viewport is left alone.
+     */
+    setNmZoom: ({ zoom }) => {
+      if (!isNmZoomPreset(zoom) || !cornerstoneViewportService) {
+        return;
+      }
+      const factor = Number(zoom);
+      for (const viewport of nmViewports()) {
+        if (!viewport.nm) {
+          continue;
+        }
+        const rendered = cornerstoneViewportService.getCornerstoneViewport(viewport.viewportId);
+        if (typeof rendered?.setZoom !== 'function') {
+          continue;
+        }
+        rendered.setZoom(factor);
+        rendered.render?.();
+      }
+    },
     /** Next page of Grid Display tiles for the active multi-frame frameset. */
     nmGridPageNext: () => {
       void pageNmGridDisplay(servicesManager.services, commandsManager, 1);
@@ -181,6 +203,9 @@ export default function getCommandsModule({ servicesManager, commandsManager }) 
       },
       setNmWindow: {
         commandFn: actions.setNmWindow,
+      },
+      setNmZoom: {
+        commandFn: actions.setNmZoom,
       },
       nmGridPageNext: {
         commandFn: actions.nmGridPageNext,

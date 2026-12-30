@@ -141,6 +141,33 @@ describe('NM window commands', () => {
     expect(left.setProperties).not.toHaveBeenCalled();
   });
 
+  it('sets one zoom factor on every NM frameset', () => {
+    const { commands, left, right } = windowSetup();
+    left.setZoom = jest.fn();
+    right.setZoom = jest.fn();
+    commands.actions.setNmZoom({ zoom: 2 });
+    expect(left.setZoom).toHaveBeenCalledWith(2);
+    expect(right.setZoom).toHaveBeenCalledWith(2);
+    expect(left.render).toHaveBeenCalled();
+    expect(right.render).toHaveBeenCalled();
+  });
+
+  it('does not zoom a non-NM viewport', () => {
+    const { commands, left, right } = windowSetup({ rightIsNm: false });
+    left.setZoom = jest.fn();
+    right.setZoom = jest.fn();
+    commands.actions.setNmZoom({ zoom: 1.5 });
+    expect(left.setZoom).toHaveBeenCalledWith(1.5);
+    expect(right.setZoom).not.toHaveBeenCalled();
+  });
+
+  it('ignores a zoom factor that is not a preset', () => {
+    const { commands, left } = windowSetup();
+    left.setZoom = jest.fn();
+    commands.actions.setNmZoom({ zoom: 4 });
+    expect(left.setZoom).not.toHaveBeenCalled();
+  });
+
   it('inverts grayscale and skips a pseudocolor map', () => {
     const grayscale = windowSetup();
     grayscale.commands.actions.invertNmViewport();
