@@ -12,6 +12,18 @@ describe('planNmCineSync', () => {
     expect(assignments.get('right')).toBe('nm-cine-8');
   });
 
+  it('locks three cine viewports that have the same frame count', () => {
+    const assignments = planNmCineSync([
+      { viewportId: 'one', frameCount: 16 },
+      { viewportId: 'two', frameCount: 16 },
+      { viewportId: 'three', frameCount: 16 },
+    ]);
+
+    expect(assignments.get('one')).toBe('nm-cine-16');
+    expect(assignments.get('two')).toBe('nm-cine-16');
+    expect(assignments.get('three')).toBe('nm-cine-16');
+  });
+
   it('does not lock viewports whose frame counts differ', () => {
     const assignments = planNmCineSync([
       { viewportId: 'left', frameCount: 8 },
