@@ -73,22 +73,25 @@ describe('nmReconTomoSlicePosition', () => {
     expect(position).toEqual([10, 20, 30]);
   });
 
-  it('rejects a reconstructed gated tomo and a dynamic study', () => {
+  it('places a gated recon slice and still rejects a dynamic study', () => {
     expect(
-      nmReconTomoSlicePosition(recon({ ImageType: ['ORIGINAL', 'PRIMARY', 'RECON GATED TOMO'] }), 1)
-    ).toBeUndefined();
+      nmReconTomoSlicePosition(recon({ ImageType: ['ORIGINAL', 'PRIMARY', 'RECON GATED TOMO'] }), 2)
+    ).toEqual([10, 20, 30]);
     expect(
-      nmReconTomoSlicePosition(recon({ ImageType: ['ORIGINAL', 'PRIMARY', 'GATED RECON TOMO'] }), 1)
-    ).toBeUndefined();
+      nmReconTomoSlicePosition(recon({ ImageType: ['ORIGINAL', 'PRIMARY', 'GATED RECON TOMO'] }), 2)
+    ).toEqual([10, 20, 30]);
     expect(
       nmReconTomoSlicePosition(recon({ ImageType: ['ORIGINAL', 'PRIMARY', 'DYNAMIC'] }), 1)
     ).toBeUndefined();
     expect(
       orderNmReconTomoFrames(
-        recon({ ImageType: ['ORIGINAL', 'PRIMARY', 'RECON GATED TOMO'] }),
+        recon({
+          ImageType: ['ORIGINAL', 'PRIMARY', 'RECON GATED TOMO'],
+          TimeSlotVector: [1, 1, 1, 1, 1],
+        }),
         [1, 2, 3, 4, 5]
       )
-    ).toBeUndefined();
+    ).toEqual([2, 4, 1, 5, 3]);
     expect(
       orderNmReconTomoFrames(
         recon({ ImageType: ['ORIGINAL', 'PRIMARY', 'DYNAMIC'] }),

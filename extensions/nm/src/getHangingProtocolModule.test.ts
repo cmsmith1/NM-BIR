@@ -49,6 +49,15 @@ describe('NM hanging protocol', () => {
     expect(recon.viewports.every(viewport => viewport.displaySets[0].id === 'nmReconTomo')).toBe(
       true
     );
+    expect(protocol.displaySetSelectors.nmReconTomo.seriesMatchingRules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          attribute: 'nmImageType',
+          constraint: { includes: ['RECON TOMO', 'RECON GATED TOMO'] },
+          required: true,
+        }),
+      ])
+    );
 
     const wholeBody = protocol.stages[2];
     expect(wholeBody.stageActivation.enabled.displaySetSelectorsMatched).toEqual([
