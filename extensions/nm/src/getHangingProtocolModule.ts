@@ -4,8 +4,10 @@ import { NM_FIT_MAX_FRAMESETS, planNmFitGrid } from './nmFitDisplay';
  * Stack layout for NM framesets. The NM mode activates this protocol by id `nm`.
  * The module name passed to addProtocol must be the same id.
  *
- * The first enabled stage wins. A reconstructed tomo frameset opens in three
- * orthogonal volume viewports. A whole-body anterior/posterior pair opens in
+ * The first enabled stage wins. A short-axis reconstructed tomo opens as
+ * short axis, vertical long axis, and horizontal long axis. Any other
+ * reconstructed tomo frameset opens in three orthogonal volume viewports.
+ * A whole-body anterior/posterior pair opens in
  * two tall viewports. STATIC framesets use Fit Display for three to twelve
  * viewports. DYNAMIC and GATED framesets open three to twelve cine viewports
  * (IHE RAD TF-2 Table 4.16-1 requires at least three). Two framesets open side
@@ -18,7 +20,7 @@ export const NM_CINE_MIN_FRAMESETS = 3;
 /** Same on-screen cap as Fit Display, so a larger study still fits. */
 export const NM_CINE_MAX_FRAMESETS = NM_FIT_MAX_FRAMESETS;
 
-function reconViewport(viewportId: string, orientation: string) {
+function reconViewport(viewportId: string, orientation: string, displaySetId = 'nmReconTomo') {
   return {
     viewportOptions: {
       viewportId,
@@ -40,7 +42,7 @@ function reconViewport(viewportId: string, orientation: string) {
         },
       ],
     },
-    displaySets: [{ id: 'nmReconTomo' }],
+    displaySets: [{ id: displaySetId }],
   };
 }
 function wholeBodySelector(side: 'anterior' | 'posterior') {
@@ -162,7 +164,7 @@ const nmProtocol = {
   id: 'nm',
   name: 'Nuclear Medicine',
   description:
-    'Stack viewports for NM framesets, including STATIC Fit Display and DYNAMIC or GATED cine, or three orthogonal planes for reconstructed tomo',
+    'Stack viewports for NM framesets, including STATIC Fit Display and DYNAMIC or GATED cine, or cardiac and orthogonal planes for reconstructed tomo',
   protocolMatchingRules: [],
   toolGroupIds: ['default'],
   numberOfPriorsReferenced: 0,
@@ -242,6 +244,28 @@ const nmProtocol = {
     },
     nmAnterior: wholeBodySelector('anterior'),
     nmPosterior: wholeBodySelector('posterior'),
+    nmCardiacShortAxis: {
+      seriesMatchingRules: [
+        {
+          weight: 10,
+          attribute: 'Modality',
+          constraint: {
+            equals: 'NM',
+          },
+          required: true,
+        },
+        {
+          weight: 10,
+          attribute: 'nmCardiacShortAxis',
+          constraint: {
+            equals: {
+              value: true,
+            },
+          },
+          required: true,
+        },
+      ],
+    },
     nmReconTomo: {
       seriesMatchingRules: [
         {
@@ -283,6 +307,32 @@ const nmProtocol = {
     ],
   },
   stages: [
+    {
+      id: 'nm-cardiac-sa',
+      name: 'NM cardiac short axis',
+      stageActivation: {
+        enabled: {
+          displaySetSelectorsMatched: ['nmCardiacShortAxis'],
+        },
+      },
+      viewportStructure: {
+        layoutType: 'grid',
+        properties: {
+          rows: 1,
+          columns: 3,
+          layoutOptions: [
+            { x: 0, y: 0, width: 1 / 3, height: 1, positionId: 'nm-short-axis' },
+            { x: 1 / 3, y: 0, width: 1 / 3, height: 1, positionId: 'nm-vla' },
+            { x: 2 / 3, y: 0, width: 1 / 3, height: 1, positionId: 'nm-hla' },
+          ],
+        },
+      },
+      viewports: [
+        reconViewport('nm-short-axis', 'acquisition', 'nmCardiacShortAxis'),
+        reconViewport('nm-vla', 'acquisition', 'nmCardiacShortAxis'),
+        reconViewport('nm-hla', 'acquisition', 'nmCardiacShortAxis'),
+      ],
+    },
     {
       id: 'nm-recon-tomo',
       name: 'NM reconstructed tomo',

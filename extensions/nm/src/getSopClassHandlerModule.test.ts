@@ -106,6 +106,32 @@ describe('NM SOP class handler', () => {
     expect(displaySets[0].nmImageType).toBe('RECON TOMO');
     expect(displaySets[0].isReconstructable).toBe(true);
     expect(displaySets[0].nmFrameNumbers).toEqual([2, 4, 1, 5, 3]);
+    expect(displaySets[0].nmCardiacShortAxis).toBeUndefined();
+  });
+
+  it('marks an oblique or named short-axis recon as a cardiac short-axis set', () => {
+    const reconOverrides = {
+      NumberOfFrames: 5,
+      ImageType: ['ORIGINAL', 'PRIMARY', 'RECON TOMO'],
+      FrameIncrementPointer: undefined,
+      EnergyWindowVector: undefined,
+      DetectorVector: undefined,
+      SliceVector: [1, 2, 3, 4, 5],
+      SpacingBetweenSlices: 4,
+      ImagePositionPatient: [0, 0, 0],
+    };
+    const oblique = nmInstance({
+      ...reconOverrides,
+      ImageOrientationPatient: [0.70, 0.50, 0.51, -0.62, 0.20, 0.76],
+    });
+    const named = nmInstance({
+      ...reconOverrides,
+      SeriesDescription: 'Rest Short Axis',
+      ImageOrientationPatient: [1, 0, 0, 0, 1, 0],
+    });
+
+    expect(handler().getDisplaySetsFromSeries([oblique])[0].nmCardiacShortAxis).toBe(true);
+    expect(handler().getDisplaySetsFromSeries([named])[0].nmCardiacShortAxis).toBe(true);
   });
 
   it('does not reconstruct a gated recon or a dynamic study', () => {

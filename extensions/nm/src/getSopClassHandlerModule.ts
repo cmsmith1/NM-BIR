@@ -1,6 +1,7 @@
 import { makeImageSetDisplaySet } from '@ohif/extension-default/src/displaySetSplitting/makeImageSetDisplaySet';
 import { SOPClassHandlerId, SOPClassHandlerName } from './id';
 import { NM_IMAGE_STORAGE_SOP_CLASS_UID, planNmFramesets } from './nmFrameIndex';
+import { isNmCardiacShortAxis } from './nmCardiacPlanes';
 import { orderNmReconTomoFrames } from './nmSliceGeometry';
 
 let appContext = {};
@@ -46,6 +47,9 @@ function displaySetForPlan(instance, plan) {
   }
   if (plan.rows) {
     attributes.nmRows = plan.rows;
+  }
+  if (sliceOrder && isNmCardiacShortAxis(instance)) {
+    attributes.nmCardiacShortAxis = true;
   }
   displaySet.setAttributes(attributes);
   return displaySet;
